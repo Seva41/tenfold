@@ -146,14 +146,15 @@ describe('intérprete de eventos', () => {
     expect(s.items.pez).toBe(3);
   });
 
-  it('walkCmds recorre ramas, elecciones y bucles', () => {
+  it('walkCmds recorre ramas, elecciones, bucles y resultados de combate', () => {
     const cmds: Cmd[] = [
       { t: 'if', cond: { k: 'flag', name: 'a', v: true }, then: [{ t: 'transfer', map: 1, x: 0, y: 0 }], else: [{ t: 'loop', cmds: [{ t: 'transfer', map: 2, x: 0, y: 0 }] }] },
       { t: 'choice', options: ['x'], branches: [[{ t: 'transfer', map: 3, x: 0, y: 0 }]] },
+      { t: 'battle', troop: 'a', canEscape: false, canLose: true, win: [{ t: 'transfer', map: 4, x: 0, y: 0 }], lose: [{ t: 'transfer', map: 5, x: 0, y: 0 }] },
     ];
     const maps: number[] = [];
     walkCmds(cmds, c => { if (c.t === 'transfer') maps.push(c.map); });
-    expect(maps).toEqual([1, 2, 3]);
+    expect(maps).toEqual([1, 2, 3, 4, 5]);
     expect(walkCmds(cmds, c => c.t === 'transfer' && c.map === 2)).toBe(true);
   });
 });

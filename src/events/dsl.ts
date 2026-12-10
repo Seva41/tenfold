@@ -72,7 +72,8 @@ export type CoreCmd<X extends CustomCmd = never> =
   | { t: 'erase' }
   | { t: 'exit' }
   | { t: 'wait'; frames: number }
-  | { t: 'battle'; troop: string; canEscape: boolean; canLose: boolean }
+  /** Ramas opcionales según cómo terminó: `win`, `lose` (solo si `canLose`) y `escape` (solo si `canEscape`). */
+  | { t: 'battle'; troop: string; canEscape: boolean; canLose: boolean; win?: Cmd<X>[]; lose?: Cmd<X>[]; escape?: Cmd<X>[] }
   /** `cond`: ese objeto solo se vende si se cumple (el catálogo crece con la historia). */
   | { t: 'shop'; goods: { id: string; price?: number; cond?: Cond }[] }
   | { t: 'name'; actor: string; max: number }

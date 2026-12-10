@@ -16,7 +16,14 @@ español. Guía de uso en `README.md`.
   ahí, no como constante), `events/` (lenguaje e intérprete; `createInterpreter` para los comandos de un juego),
   `map/` (`grid` y `world` sin Phaser; `actor` y `effects` con Phaser), `rpg/` (estado de partida y curva de niveles),
   `save/` (ranuras y revisión de lo leído), `ui/` (diálogos, listas, elecciones y avisos con `UiKit`; tema y teclas
-  de los menús), `text/`, `audio/`, `platform/`, `input/`, `render/`. Lo que no usa Phaser
-  tiene que poder correr en Node (simuladores, bots).
+  de los menús; `ui/battle`, combate por menús), `scenes/` (`GridMapScene` y `UiScene` para extender con ganchos,
+  `createHost`), `text/`, `audio/`, `platform/`, `input/`, `render/`. `map/codemap` arma mapas escritos con
+  caracteres. Lo que no usa Phaser tiene que poder correr en Node (simuladores, bots).
+- Un gancho nuevo de `GridMapScene` es un método protegido con el comportamiento de antes como cuerpo: un juego que no
+  lo sobrescribe no cambia.
+- Ejemplo jugable en `examples/basico/` (`npm run example`). `npm run example:check` lo juega con Playwright y falla
+  si algo no pasó: correrlo después de cambiar escenas, interfaz, eventos o mapa. Usa `?semilla=7` para que el
+  combate del jefe sea siempre el mismo; si un cambio en el combate lo hace perder, ajustar el ejemplo, no la
+  prueba.
 - Pruebas en `tests/` con un catálogo mínimo propio (`tests/fixtures/catalog.ts`). `tests/battle.test.ts` guarda una
   instantánea de un combate con semilla: si cambia sin querer, se tocó el orden de las llamadas al azar.

@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-2f6feb"></a>
-  <img alt="Versión 0.4.0" src="https://img.shields.io/badge/versi%C3%B3n-0.4.0-e8803a">
+  <img alt="Versión 0.5.0" src="https://img.shields.io/badge/versi%C3%B3n-0.5.0-e8803a">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-estricto-3178c6?logo=typescript&logoColor=white">
   <img alt="Phaser 4" src="https://img.shields.io/badge/Phaser-4.2-8a2be2">
 </p>
@@ -21,6 +21,7 @@
   <a href="#características">Características</a> ·
   <a href="#instalación">Instalación</a> ·
   <a href="#inicio-rápido">Inicio rápido</a> ·
+  <a href="#ejemplo">Ejemplo</a> ·
   <a href="#módulos">Módulos</a> ·
   <a href="#guía">Guía</a> ·
   <a href="#desarrollo">Desarrollo</a>
@@ -69,6 +70,15 @@ resto, así que puedes leerlo, depurarlo y seguirlo paso a paso como si fuera tu
 - Contador de encuentros al azar por región.
 - Personajes por casillas en Phaser: sombra, profundidad por fila y un paso que encadena el siguiente sin saltos.
 - Acciones del teclado (y del mando) con una cola de toques que no pierde los rápidos ni cuenta la repetición.
+- Mapas de Tiled o escritos con caracteres en el código, sin editor.
+
+**Escenas base** · `scenes/`
+- Una escena de mapa lista para extender: carga el mapa, mueve al jugador, activa eventos, empuja bloques, desliza en
+  el hielo, cuenta los combates al azar y atiende transferencias, rutas, globos y efectos. Tu juego cambia lo que
+  quiera con ganchos.
+- Una escena de interfaz con los componentes y un `Host` armado con las dos: un juego mínimo funciona sin escribir
+  la capa visible de los eventos.
+- Una interfaz de combate con menús para jugar los combates antes de dibujar tu propia escena.
 
 **Partida y progreso** · `save/`, `rpg/`
 - Estado base con interruptores, variables, oro, objetos y equipo activo y de reserva, listo para los eventos.
@@ -114,7 +124,7 @@ Necesitas **Phaser 4** y un bundler que compile TypeScript (Vite lo hace sin con
 ```json
 "devDependencies": {
   "phaser": "^4.2.1",
-  "tenfold": "github:Seva41/tenfold#v0.4.0"
+  "tenfold": "github:Seva41/tenfold#v0.5.0"
 }
 ```
 
@@ -179,6 +189,27 @@ const pagina = activePage(evento, estado, mapa); // la última página cuyas con
 if (pagina) await run(pagina.cmds, { state: estado, host, map: mapa, event: evento.id });
 ```
 
+## Ejemplo
+
+`examples/basico/` es un juego chico hecho solo con el motor, con arte dibujado en el código (sin archivos de
+imagen): una aldea con un anciano que pasea, un cofre, un compañero que se une, un bloque que se empuja sobre una losa
+para abrir el camino, una casa con una cama para descansar y guardar, pasto alto con combates al azar y un jefe con una
+fase. Muestra las escenas base, los mapas escritos con caracteres, `createHost`, la interfaz de combate por menús,
+`RpgState` con `createProgression` y las ranuras de guardado, en menos de 500 líneas.
+
+```bash
+npm install
+npm run example         # lo abre con Vite; ?semilla=N en la dirección repite los mismos combates
+npm run example:check   # lo juega en Chromium sin interfaz y guarda capturas (antes: npx playwright install chromium)
+```
+
+| Archivo | Qué hay |
+| --- | --- |
+| `datos.ts` | Habilidades, enemigos, objetos, integrantes, la curva de niveles, la partida, los mapas y sus eventos. |
+| `escenas.ts` | El host de los eventos, el combate, la escena de interfaz (con su menú) y la de mapa. |
+| `arte.ts` | Tiles y personajes dibujados en un canvas. |
+| `main.ts` | El juego de Phaser con los parches del motor. |
+
 ## Módulos
 
 | Ruta | Qué hay | Usa Phaser |
@@ -188,6 +219,8 @@ if (pagina) await run(pagina.cmds, { state: estado, host, map: mapa, event: even
 | `events/dsl`, `events/interp`, `events/worldmap` | Lenguaje de eventos, intérprete y ubicación de cada mapa en el mapa mundi. | no |
 | `map/grid`, `map/world` | Direcciones y colisión por lados; el mapa vivo (eventos, paso, disparadores, bloques, hielo, encuentros). | no |
 | `map/actor`, `map/effects` | Personaje por casillas con sombra y profundidad, el paso animado; fundidos y cámara. | sí |
+| `map/codemap` | Mapas escritos con caracteres: `parseCodeMap` (sin Phaser) y `drawCodeMap`. | en parte |
+| `scenes/map`, `scenes/ui`, `scenes/host` | Escena de mapa (`GridMapScene`) y de interfaz (`UiScene`) para extender, y el `Host` de los eventos armado con ellas. | sí |
 | `rpg/state`, `rpg/progress` | Estado de partida base (`PartyState`, `RpgState`) y curva de niveles (`createProgression`). | no |
 | `save/slots`, `save/sanitize` | Ranuras de guardado y revisión de datos leídos. | no |
 | `text/markup`, `text/spanish` | Códigos de texto en tramos con color y corte en líneas; signos ¡ y ¿. | no |
@@ -196,6 +229,7 @@ if (pagina) await run(pagina.cmds, { state: estado, host, map: mapa, event: even
 | `input/gamepad`, `input/pointer` | Mando como teclas sintéticas; puntero que se esconde. | no |
 | `input/actions` | Acciones con sus teclas y cola de toques. | sí |
 | `ui/kit`, `ui/keys`, `ui/theme` | Diálogos, listas, elecciones, confirmaciones y avisos; teclas de los menús; tema. | sí |
+| `ui/battle` | Interfaz de combate con menús sobre `UiKit` (`menuBattleIO`) y los textos de lo que pasa (`describeEvent`). | sí |
 | `render/richtext`, `render/glyphs` | Texto con color y botones dibujados. | sí |
 | `render/graphics`, `render/arcs`, `render/textmetrics` | Parches de Phaser: arcos, altura de textos, píxeles enteros con zoom. | sí |
 | `render/framerate`, `render/fps` | Tope de fps y contador. | sí |
@@ -260,9 +294,10 @@ setBattleCatalog({ ...datos, statuses: { burn: { name: 'quemadura', dot: { pct: 
   compuestas `{ k: 'all' | 'any', of: [...] }` y `{ k: 'not', c }`.
 - Variables: `set`, `add`, `sub`, `mul`, `div` (entera), `mod` y `rand` (de `v` a `max`; el azar sale de `ctx.rng`).
 - `{ t: 'loop', cmds }` repite hasta un `{ t: 'break' }` (con un tope de vueltas, `max`).
+- `{ t: 'battle', troop, canEscape, canLose, win?, lose?, escape? }` sigue la rama del resultado que devolvió el host.
 - `createInterpreter` arma `run` y `activePage` con tus comandos, tu estado y tu host ya tipados, un manejador por
   comando. Si un manejador devuelve `true`, se sale del evento.
-- `walkCmds(cmds, f)` recorre todos los comandos, también los de ramas, elecciones y bucles (para buscar
+- `walkCmds(cmds, f)` recorre todos los comandos, también los de ramas, elecciones, bucles y resultados de combate (para buscar
   transferencias o combates en los datos). `tutorialFlag(id)` es el interruptor de un tutorial ya visto y
   `framesToMs` pasa los cuadros de los eventos (60 por segundo) a milisegundos.
 
@@ -362,6 +397,22 @@ else if (dir && mundo.passable(jugador.x, jugador.y, dir, jugador)) {
 
 - `tenfold/map/grid`: `DIRS`, `DELTA`, `REVERSE`, `edgeBlocked` (los bits de colisión por lado, para un bot que
   recorra el mapa) y `dirToward`. `tenfold/map/effects`: `fadeOut`/`fadeIn` como promesas y `followCamera`.
+- Mapas sin Tiled (`tenfold/map/codemap`): cada fila es un texto y cada carácter una casilla; la leyenda dice qué tile
+  va en cada capa, si bloquea, si es mostrador y su región. `parseCodeMap` da las capas y el `MapMeta` (sin Phaser,
+  sirve en pruebas y bots) y `drawCodeMap(escena, mapa, tileset)` lo dibuja.
+
+```ts
+const aldea = parseCodeMap({
+  id: 1, name: 'Aldea', encounters: [{ troop: 'slimes', weight: 1, regions: [1] }], encounterStep: 12,
+  legend: { '.': { tiles: 0 }, '"': { tiles: 1, region: 1 }, 'T': { tiles: [0, 7], solid: true } },
+  rows: [
+    'TTTTTT',
+    'T..""T',
+    'T..""T',
+    'TTTTTT',
+  ],
+});
+```
 
 </details>
 
@@ -404,6 +455,72 @@ void ui.kit.toast('Partida guardada');
   los avisos y `sound(id)`, que se llama con `cursor`, `ok`, `cancel` y `advance` (pasar un cuadro).
 - Las teclas son las de `MENU_KEYS` (Enter, Z y Espacio aceptan; Escape y X cancelan; flechas y WASD); pásale tu
   propio `MenuInput` para cambiarlas. Aceptar y cancelar no repiten al mantenerlos; las flechas sí.
+
+</details>
+
+<details>
+<summary><strong>Escenas base</strong></summary>
+
+Las escenas base juntan las piezas de arriba. Tu juego las extiende y cambia solo lo suyo: con ellas, un juego chico
+no escribe la capa visible de los eventos (mira el [ejemplo](#ejemplo)).
+
+**`GridMapScene`** (`tenfold/scenes/map`) es una escena de mapa por casillas. Se empieza con
+`scene.start(clave, { map, x, y, dir })` y le faltan tres cosas: el estado de la partida, los eventos de cada mapa y
+cómo se corren.
+
+```ts
+import { GridMapScene } from 'tenfold/scenes/map';
+
+class Mapa extends GridMapScene<MiCmd> {
+  constructor() { super('mapa'); }
+  protected get gameState() { return partida; }
+  protected mapEvents(id: number) { return EVENTOS[id] ?? []; }
+  protected runCommands(cmds: Cmd<MiCmd>[], evento: number) { return run(cmds, { state: partida, host, map: this.mapId, event: evento }); }
+  protected charRow(grafico: string) { return PERSONAJES[grafico]; }   // fila de la hoja de personajes
+  protected async onMenu() { await interfaz().menu(); }
+  protected async startEncounter(grupo: string) { await pelear(grupo); }
+}
+```
+
+- Hace todo lo del mapa: el jugador camina y corre, los eventos cambian de página con la partida y se activan
+  (botón, contacto, automáticos, en paralelo), los bloques se empujan, las losas se aprietan (`onPlates`), el hielo
+  desliza, los personajes pasean, los combates al azar se cuentan por región, y atiende transferencias (con fundido),
+  rutas, globos, efectos de pantalla y eventos borrados. `busy` dice si un evento está corriendo.
+- `mapConfig` cambia zoom, velocidades, fundidos, la hoja de personajes y su disposición (`layout`), la sombra, de
+  dónde se cargan los mapas (`mapPath`, el tileset y qué capas van debajo o encima) y la región de hielo.
+- Por defecto carga mapas de Tiled (`maps/<id>.json` y `maps/<id>.meta.json`). Para otra fuente, sobrescribe
+  `preloadMap`, `loadMeta` y `buildMap` (el ejemplo dibuja mapas escritos con caracteres).
+- Ganchos para lo propio de tu juego: `afterBuild` y `onCreate` (al armar el mapa), `onFrame` (cada cuadro),
+  `onIdle` (con el jugador libre: tutoriales, avisos), `onInput` (teclas propias), `onExamine` (botón sin evento
+  delante), `afterMove` (cada paso), `wantsRun`, `encounterList`/`encounterAmount`/`encountersOff`, `onTransfer`
+  (sonidos de puertas), `playAudio`, `shake`, `savePosition` y `noclip`.
+
+**`UiScene`** (`tenfold/scenes/ui`) es una escena con un `UiKit` (`kit`) y sus componentes a mano: `say`, `choice`,
+`list`, `confirm`, `toast` y `wait`. Se le pasa el tema al construirla: `super('interfaz', { theme, hero })`.
+
+**`createHost`** (`tenfold/scenes/host`) arma el `Host` de los eventos con las dos escenas: diálogos y elecciones van
+a la interfaz; transferir, rutas, globos, efectos y borrar, al mapa. Lo que solo tu juego sabe hacer se le pasa; lo
+que falte no hace nada (y un combate sin `battle` se da por ganado, con un aviso en la consola).
+
+```ts
+const host = createHost({
+  map: () => (game.scene.isActive('mapa') ? game.scene.getScene('mapa') as Mapa : null),
+  ui: () => game.scene.getScene('interfaz') as Interfaz,
+  face: (clave, escena, x, y) => escena.add.image(x, y, 'caras', clave),
+  battle: pelear, save: guardar, healAll: () => partida.healAll(),
+});
+```
+
+**`menuBattleIO`** (`tenfold/ui/battle`) es un `BattleIO` con menús sobre un `UiKit`: un panel con el equipo y los
+enemigos, los comandos (atacar, habilidades, objetos, defender, huir), la elección del objetivo y lo que pasa contado
+en cuadros. Sirve para jugar los combates desde el primer día; después lo reemplazas por tu escena. Los textos se
+cambian con `text` y la forma de contar cada evento con `describe`.
+
+```ts
+const io = menuBattleIO(ui.kit);
+const resultado = await runBattle(new Battle({ party, enemies, rng: seeded(semilla), items }), io);
+io.close();
+```
 
 </details>
 
@@ -483,7 +600,11 @@ html.sin-puntero, html.sin-puntero * { cursor: none; }
 - [x] Armado del equipo en combate y curva de experiencia como módulos opcionales.
 - [x] Estado de partida, ranuras de guardado y lógica del mapa por casillas.
 - [x] Componentes de interfaz: cuadro de diálogo con elecciones, listas y menús con cursor.
-- [ ] Un ejemplo mínimo jugable (un mapa, un diálogo, un combate).
+- [x] Escenas base de mapa e interfaz, un `Host` armado con ellas y una interfaz de combate por menús.
+- [x] Un ejemplo jugable (`examples/basico`).
+- [ ] Una escena de combate dibujada: orden de turnos, tarjetas del equipo, barra de comandos, barra de jefe con fases.
+- [ ] Más piezas de interfaz: teclado en pantalla para escribir un nombre, menús de ranuras y de ajustes, pestañas.
+- [ ] Entorno animado: clima, agua y partículas por mapa.
 
 ## Desarrollo
 
@@ -491,6 +612,8 @@ html.sin-puntero, html.sin-puntero * { cursor: none; }
 npm install
 npx tsc --noEmit   # tipos
 npx vitest run     # pruebas (combate, eventos, mapa, partida, guardado, interfaz, texto, ajustes, render)
+npm run example         # el ejemplo jugable (Vite)
+npm run example:check   # lo juega en Chromium sin interfaz (Playwright)
 npx tsx tools/logo.ts [--preview=<png>]   # regenera el logo
 ```
 

@@ -26,7 +26,7 @@ export const selfKey = (map: number, event: number, key: string) => `${map}:${ev
 export const tutorialFlag = (id: string) => `Tutorial_${id}`;
 
 /** Los eventos cuentan el tiempo en cuadros de 60 por segundo (como RPG Maker): esto lo pasa a milisegundos. */
-export const framesToMs = (frames: number) => frames * (1000 / 60);
+export const framesToMs = (frames: number) => (frames * 1000) / 60;
 
 /** Lo que las condiciones comunes leen de la partida. Lo que falte cuenta como vacío. */
 export interface CondSource {
@@ -124,6 +124,7 @@ export function walkCmds<X extends CustomCmd>(cmds: Cmd<X>[], f: (c: Cmd<X>) => 
     if (c.t === 'choice' && c.branches.some(b => walkCmds(b, f))) return true;
     if (c.t === 'if' && (walkCmds(c.then, f) || walkCmds(c.else ?? [], f))) return true;
     if (c.t === 'loop' && walkCmds(c.cmds, f)) return true;
+    if (c.t === 'battle' && [c.win, c.lose, c.escape].some(b => b && walkCmds(b, f))) return true;
   }
   return false;
 }
@@ -196,7 +197,13 @@ async function exec<X extends CustomCmd>(cmds: Cmd<X>[], ctx: Ctx<X>): Promise<F
       case 'exit': return Flow.Exit;
       case 'wait': await host.wait(c.frames); break;
       case 'tint': case 'flash': case 'shake': case 'transparent': case 'audio': await host.effect(c); break;
-      case 'battle': await host.battle(c.troop, c.canEscape, c.canLose); break;
+      case 'battle': {
+        const r = await host.battle(c.troop, c.canEscape, c.canLose);
+        const branch = r === 'win' ? c.win : r === 'lose' ? c.lose : c.escape;
+        const f = branch ? await exec(branch, ctx) : Flow.Next;
+        if (f !== Flow.Next) return f;
+        break;
+      }
       case 'shop': await host.shop(c.goods.filter(g => !g.cond || state.check(g.cond, ctx.map, ctx.event)).map(({ id, price }) => ({ id, price }))); break;
       case 'name': await host.nameInput(c.actor, c.max); break;
       case 'hp': host.hp(c.n, c.allowDeath); break;
