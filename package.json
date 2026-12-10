@@ -1,0 +1,37 @@
+{
+  "name": "tenfold",
+  "version": "0.1.0",
+  "description": "Tenfold Engine: motor de RPG por turnos en 2D, en TypeScript sobre Phaser 3",
+  "license": "MIT",
+  "author": "Sebastian Dinator",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Seva41/tenfold.git"
+  },
+  "type": "module",
+  "exports": {
+    "./brand/*": "./src/brand/*",
+    "./*": "./src/*.ts"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "logo": "tsx tools/logo.ts"
+  },
+  "peerDependencies": {
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "phaser": "^3.90.0",
+    "playwright": "^1.65.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
