@@ -1,0 +1,224 @@
+// Componentes de interfaz para una escena de Phaser: paneles, diálogos por cuadros (con cara, nombre y botones
+// dibujados), listas con cursor y desplazamiento, elecciones, preguntas de sí o no y avisos. Cada uno espera al jugador
+// (devuelve una promesa) y deja la escena como estaba al terminar. El aspecto sale del tema (ui/theme.ts) y las teclas
+// de un `MenuInput` (ui/keys.ts).
+import type Phaser from 'phaser';
+import { keyText } from '../input/gamepad';
+import { drawRun, glyphMeasure, keyMarks } from '../render/glyphs';
+import { cachedMeasure, richTextConfig } from '../render/richtext';
+import { wrap, type ParsedText, type Span } from '../text/markup';
+import { MenuInput } from './keys';
+import { pages, resolveTheme, scrollHint, scrollTop, type ThemePatch, type UiTheme } from './theme';
+
+type GameObject = Phaser.GameObjects.GameObject;
+
+export interface UiKitOptions {
+  theme?: ThemePatch;
+  /** Teclas de los menús; por defecto, unas nuevas sobre la escena. */
+  input?: MenuInput;
+  /** Nombre del protagonista para `\N[1]` (se pregunta en cada texto). */
+  hero?: () => string;
+  /** Lector de los textos (por defecto, el de `richTextConfig`). */
+  parse?: (raw: string, hero: string, color: string, opts: { status?: boolean }) => ParsedText;
+  /** Tamaño de la pantalla (por defecto, el del juego). */
+  width?: number;
+  height?: number;
+}
+
+export interface MessageOptions {
+  /** Texto con códigos (`\C[n]`, `\N[1]`, `<br>`, `<center>`) y marcas de botones (`{ok}`). */
+  text: string;
+  /** Nombre de quien habla, en una etiqueta sobre el cuadro. */
+  who?: string;
+  /** Dibuja la cara de quien habla; recibe el centro de su espacio dentro del cuadro. */
+  face?: (x: number, y: number) => GameObject;
+  /** Dónde va el cuadro (por defecto, abajo). */
+  pos?: 'top' | 'middle' | 'bottom';
+  /** Oscurece la pantalla detrás. */
+  dim?: boolean;
+  /** El último cuadro no espera tecla y queda a la vista hasta la elección siguiente (`choice`). */
+  hold?: boolean;
+}
+
+export interface ListOptions {
+  /** Esquina izquierda e inferior de la lista: crece hacia arriba desde `bottom`. */
+  x: number;
+  bottom: number;
+  width: number;
+  /** Índice que se devuelve al cancelar (por ejemplo, la opción «Volver»). */
+  cancel?: number;
+  /** Sin `cancel`: cancelar devuelve -1. Sin ninguno de los dos, cancelar no hace nada. */
+  allowCancel?: boolean;
+  /** Opciones apagadas (se ven en otro color pero se pueden elegir: el juego decide qué pasa). */
+  dim?: boolean[];
+  /** Avisa del índice resaltado cada vez que cambia (para mostrar una descripción, por ejemplo). */
+  onMove?: (i: number) => void;
+  /** Opción resaltada al abrir. */
+  initial?: number;
+}
+
+export class UiKit {
+  readonly theme: UiTheme;
+  readonly input: MenuInput;
+  readonly width: number;
+  readonly height: number;
+  /** Ancho de un texto con la letra de los diálogos (con caché). */
+  readonly measure: (s: string) => number;
+  private readonly glyphWidth: (s: string) => number;
+  /** El último cuadro de un diálogo que da paso a una elección (`hold`): se borra al elegir. */
+  private held: GameObject[] = [];
+
+  constructor(readonly scene: Phaser.Scene, private readonly opts: UiKitOptions = {}) {
+    this.theme = resolveTheme(opts.theme);
+    this.input = opts.input ?? new MenuInput(scene);
+    this.width = opts.width ?? scene.scale.width;
+    this.height = opts.height ?? scene.scale.height;
+    const text = scene.add.text(0, -100, '', { fontFamily: this.font, fontSize: this.theme.size }).setVisible(false);
+    this.measure = cachedMeasure(text);
+    this.glyphWidth = glyphMeasure(this.theme.size, this.measure);
+  }
+
+  get font() { return this.theme.font ?? richTextConfig.font; }
+  private get hero() { return this.opts.hero?.() ?? ''; }
+  private parse(raw: string): ParsedText { return (this.opts.parse ?? richTextConfig.parse)(raw, this.hero, this.theme.colors.text, {}); }
+  private sound(id: Parameters<NonNullable<UiTheme['sound']>>[0]) { this.theme.sound?.(id); }
+
+  /** Próxima tecla de los menús. */
+  key() { return this.input.next(); }
+
+  /** Panel con fondo y borde redondeados; lo que se le agregue se dibuja relativo a su esquina. */
+  panel(x: number, y: number, w: number, h: number): Phaser.GameObjects.Container {
+    const p = this.theme.panel;
+    const g = this.scene.add.graphics();
+    g.fillStyle(p.fill, p.alpha).fillRoundedRect(0, 0, w, h, p.radius);
+    g.lineStyle(p.strokeWidth, p.stroke, 1).strokeRoundedRect(p.strokeWidth / 2, p.strokeWidth / 2, w - p.strokeWidth, h - p.strokeWidth, p.radius);
+    return this.scene.add.container(x, y, [g]);
+  }
+
+  /** Texto de una línea con la letra de la interfaz. */
+  label(text: string, color = this.theme.colors.text, size = this.theme.size) {
+    return this.scene.add.text(0, 0, text, { fontFamily: this.font, fontSize: size, color });
+  }
+
+  /** Dibuja líneas con tramos de color (y botones) dentro de un contenedor. */
+  drawSpans(c: Phaser.GameObjects.Container, lines: Span[][], x: number, y: number, width: number, center = false) {
+    const { size, lineH } = this.theme;
+    lines.forEach((line, i) => {
+      const total = line.reduce((a, s) => a + this.glyphWidth(s.text), 0);
+      let cx = center ? x + (width - total) / 2 : x;
+      for (const s of line) cx += drawRun(this.scene, c, s.text, cx, y + i * lineH, { font: this.font, size, color: s.color });
+    });
+  }
+
+  /** Borra el cuadro que quedó a la vista con `hold`. */
+  dropHeld() { this.held.forEach(o => o.destroy()); this.held = []; }
+
+  /**
+   * Muestra un diálogo y espera a que el jugador lo pase. El texto se parte en líneas según el ancho y, si no cabe en un
+   * cuadro, sigue en los siguientes.
+   */
+  async say(m: MessageOptions): Promise<void> {
+    this.dropHeld();
+    const { scene, theme, width: W, height: H } = this;
+    const d = theme.dialog, side = 40;
+    const parsed = this.parse(keyMarks(m.text));
+    const faceW = m.face ? d.faceWidth : 0;
+    const boxW = W - side * 2, textW = boxW - faceW - 60;
+    const all = wrap(parsed.lines, textW, this.glyphWidth);
+    const list = pages(all, d.lines);
+    for (let p = 0; p < list.length; p++) {
+      const h = d.height;
+      let y = H - h - d.margin;
+      if (m.pos === 'top') y = d.margin;
+      else if (m.pos === 'middle') y = (H - h) / 2;
+      const objs: GameObject[] = [];
+      if (m.dim) objs.push(scene.add.rectangle(W / 2, H / 2, W, H, 0x000000, d.shade));
+      const box = this.panel(side, y, boxW, h);
+      objs.push(box);
+      if (m.face) box.add(m.face(faceW / 2 + 11, h / 2));
+      this.drawSpans(box, list[p], 30 + faceW, 18, textW, parsed.center);
+      if (m.who) {
+        const tag = this.label(m.who, theme.colors.accent);
+        const tagBox = this.panel(side + 24, y - 40, tag.width + 36, 46);
+        tagBox.add(tag.setPosition(18, 8));
+        objs.push(tagBox);
+      }
+      if (m.hold && p === list.length - 1) { this.held = objs; return; }
+      const arrow = this.label(theme.more, theme.colors.text, 20).setPosition(boxW - 50, h - 34);
+      box.add(arrow);
+      scene.tweens.add({ targets: arrow, y: h - 28, duration: 400, yoyo: true, repeat: -1 });
+      await this.input.confirmOrCancel();
+      this.sound('advance');
+      // Un tween no se detiene al destruir su objeto: sin esto, cada cuadro dejaría una flecha animándose para siempre.
+      scene.tweens.killTweensOf(arrow);
+      objs.forEach(o => o.destroy());
+    }
+  }
+
+  /**
+   * Lista vertical con cursor y desplazamiento. Devuelve el índice elegido, o lo que diga cancelar (`cancel`, -1 con
+   * `allowCancel`).
+   */
+  async list(options: string[], o: ListOptions): Promise<number> {
+    const { theme } = this, L = theme.lineH, c = theme.colors;
+    const visible = Math.min(options.length, theme.list.rows);
+    const h = visible * L + 32;
+    const box = this.panel(o.x, o.bottom - h, o.width, h);
+    const cursor = this.label(theme.cursor, c.accent);
+    box.add(cursor);
+    const rows = Array.from({ length: visible }, (_, i) => this.label('').setPosition(56, 16 + i * L));
+    box.add(rows);
+    const more = this.label('', c.hint, 18).setPosition(o.width - 40, h - 26);
+    box.add(more);
+    const dim = o.dim ?? [];
+    let sel = Math.min(o.initial ?? 0, options.length - 1), top = 0;
+    try {
+      for (;;) {
+        top = scrollTop(sel, top, visible);
+        rows.forEach((r, i) => r.setText(options[top + i]).setColor(dim[top + i] ? c.dim : c.text));
+        more.setText(scrollHint(top, visible, options.length));
+        cursor.setPosition(20, 16 + (sel - top) * L);
+        o.onMove?.(sel);
+        const k = await this.input.next();
+        if (k === 'up') { sel = (sel + options.length - 1) % options.length; this.sound('cursor'); }
+        else if (k === 'down') { sel = (sel + 1) % options.length; this.sound('cursor'); }
+        else if (k === 'ok') { this.sound('ok'); return sel; }
+        else if (k === 'cancel') {
+          if (o.cancel !== undefined) { this.sound('cancel'); return o.cancel; }
+          if (o.allowCancel) { this.sound('cancel'); return -1; }
+        }
+      }
+    } finally { box.destroy(); }
+  }
+
+  /** Elección sobre el cuadro de diálogo, a la derecha (las opciones pueden traer códigos y marcas de botones). */
+  choice(options: string[], cancel?: number): Promise<number> {
+    const { theme, width: W, height: H } = this;
+    const plain = options.map(o => this.parse(keyText(o)).lines[0].map(s => s.text).join(''));
+    const w = Math.max(theme.list.minWidth, ...plain.map(o => this.measure(o) + 96));
+    const bottom = H - theme.dialog.margin - theme.dialog.height - 12;
+    return this.list(plain, { x: W - 40 - w, bottom, width: w, cancel }).finally(() => this.dropHeld());
+  }
+
+  /** Pregunta de sí o no. «No» queda resaltado al abrir y cancelar también es «No». */
+  async confirm(question: string, yes = 'Sí', no = 'No'): Promise<boolean> {
+    const { scene, width: W, height: H } = this;
+    const shade = scene.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.45);
+    const t = this.label(question, this.theme.colors.text, 24);
+    const w = Math.max(480, t.width + 60);
+    const box = this.panel((W - w) / 2, H / 2 - 110, w, 70);
+    box.add(t.setPosition(30, 20));
+    const i = await this.list([no, yes], { x: (W - 240) / 2, bottom: H / 2 + 76, width: 240, cancel: 0 });
+    box.destroy(); shade.destroy();
+    return i === 1;
+  }
+
+  /** Aviso arriba al centro que se va solo. */
+  async toast(msg: string): Promise<void> {
+    const t = this.label(msg);
+    const box = this.panel((this.width - t.width - 60) / 2, 40, t.width + 60, 60);
+    box.add(t.setPosition(30, 14));
+    await new Promise(res => this.scene.time.delayedCall(this.theme.toastMs, res));
+    box.destroy();
+  }
+}

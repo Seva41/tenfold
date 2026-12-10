@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-2f6feb"></a>
-  <img alt="Versión 0.3.0" src="https://img.shields.io/badge/versi%C3%B3n-0.3.0-e8803a">
+  <img alt="Versión 0.4.0" src="https://img.shields.io/badge/versi%C3%B3n-0.4.0-e8803a">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-estricto-3178c6?logo=typescript&logoColor=white">
   <img alt="Phaser 4" src="https://img.shields.io/badge/Phaser-4.2-8a2be2">
 </p>
@@ -29,7 +29,7 @@
 ---
 
 Tenfold reúne lo que un RPG por turnos necesita y que no cambia de un juego a otro: el combate, el mapa por casillas, el
-intérprete de eventos, la partida y el progreso del grupo, el texto, el sonido, los ajustes y los controles. Tu juego pone los datos (enemigos, habilidades, mapas, historia) y las
+intérprete de eventos, la partida y el progreso del grupo, la interfaz, el texto, el sonido, los ajustes y los controles. Tu juego pone los datos (enemigos, habilidades, mapas, historia) y las
 escenas, y se los entrega al motor por configuración. El motor nunca importa nada de tu juego.
 
 Se distribuye como código TypeScript sin compilar. El bundler de tu proyecto (Vite, por ejemplo) lo compila junto con el
@@ -77,6 +77,12 @@ resto, así que puedes leerlo, depurarlo y seguirlo paso a paso como si fuera tu
 - Ranuras de guardado con autoguardado, aviso de avance sin guardar y lectura en caché.
 - Revisión de los datos guardados: una partida rota o manipulada no rompe el juego.
 
+**Interfaz** · `ui/`
+- Diálogos por cuadros con cara, nombre de quien habla, texto con color y botones dibujados, y corte en líneas y
+  cuadros solo.
+- Listas con cursor y desplazamiento, opciones apagadas, elecciones sobre el diálogo, preguntas de sí o no y avisos.
+- Todo espera al jugador con `await` y se ve como tu juego: letra, colores, paneles, medidas y sonidos en un tema.
+
 **Texto** · `text/`, `render/`
 - Códigos de texto al estilo RPG Maker (`\C[n]` para el color, `\N[1]` para el protagonista, `\G` para la moneda),
   con color por tramos y corte en líneas.
@@ -108,7 +114,7 @@ Necesitas **Phaser 4** y un bundler que compile TypeScript (Vite lo hace sin con
 ```json
 "devDependencies": {
   "phaser": "^4.2.1",
-  "tenfold": "github:Seva41/tenfold#v0.3.0"
+  "tenfold": "github:Seva41/tenfold#v0.4.0"
 }
 ```
 
@@ -189,6 +195,7 @@ if (pagina) await run(pagina.cmds, { state: estado, host, map: mapa, event: even
 | `platform/settings`, `platform/fullscreen` | Ajustes en `localStorage`; pantalla completa en el navegador y en Electron. | no |
 | `input/gamepad`, `input/pointer` | Mando como teclas sintéticas; puntero que se esconde. | no |
 | `input/actions` | Acciones con sus teclas y cola de toques. | sí |
+| `ui/kit`, `ui/keys`, `ui/theme` | Diálogos, listas, elecciones, confirmaciones y avisos; teclas de los menús; tema. | sí |
 | `render/richtext`, `render/glyphs` | Texto con color y botones dibujados. | sí |
 | `render/graphics`, `render/arcs`, `render/textmetrics` | Parches de Phaser: arcos, altura de textos, píxeles enteros con zoom. | sí |
 | `render/framerate`, `render/fps` | Tope de fps y contador. | sí |
@@ -359,6 +366,48 @@ else if (dir && mundo.passable(jugador.x, jugador.y, dir, jugador)) {
 </details>
 
 <details>
+<summary><strong>Interfaz: diálogos, listas y elecciones</strong></summary>
+
+`UiKit` (`tenfold/ui/kit`) dibuja los componentes de interfaz en una escena de Phaser. Cada uno devuelve una promesa
+que se cumple cuando el jugador termina, y deja la escena como estaba.
+
+```ts
+import { UiKit } from 'tenfold/ui/kit';
+
+class Interfaz extends Phaser.Scene {
+  kit!: UiKit;
+  create() {
+    this.kit = new UiKit(this, {
+      theme: { size: 24, colors: { accent: '#7fd4ff' }, sound: id => sonido.se(id) },
+      hero: () => partida.heroName,
+    });
+  }
+}
+
+// `ui`: la escena de interfaz, ya creada (por ejemplo, desde el host de los eventos).
+await ui.kit.say({ who: 'Guardia', face: (x, y) => ui.add.sprite(x, y, 'caras', 3), text: 'Hola, \\N[1]. ¿Traes la llave?', hold: true });
+const i = await ui.kit.choice(['Sí', 'No'], 1);   // cancelar elige «No»
+if (await ui.kit.confirm('¿Guardar la partida?')) guardar();
+const elegido = await ui.kit.list(nombres, { x: 40, bottom: 600, width: 400, allowCancel: true, onMove: i => describir(i) });
+void ui.kit.toast('Partida guardada');
+```
+
+- `say` parte el texto en líneas y en cuadros (`dialog.lines` por cuadro), con códigos (`\C[n]`, `\N[1]`) y marcas
+  de botones (`{ok}`). `pos` lo lleva arriba o al medio y `dim` oscurece detrás. Con `hold`, el último cuadro queda a
+  la vista mientras se elige.
+- `list` crece hacia arriba desde `bottom` y se desplaza con más de `list.rows` opciones. `cancel` es el índice que
+  devuelve cancelar (o -1 con `allowCancel`); `dim` apaga opciones; `initial` elige la resaltada al abrir.
+- `panel` y `label` dan las piezas con el mismo aspecto, para armar tus propios menús. `kit.key()` espera la próxima
+  tecla de menú (`ok`, `cancel` o una dirección) y `kit.input.raw()` la próxima tecla cualquiera (para escribir).
+- El tema (`resolveTheme`, `DEFAULT_THEME` en `tenfold/ui/theme`): letra (`font`, `size`, `lineH`), panel (fondo,
+  borde, radio), colores (`text`, `dim`, `accent`, `hint`), cursor, medidas del diálogo y de las listas, duración de
+  los avisos y `sound(id)`, que se llama con `cursor`, `ok`, `cancel` y `advance` (pasar un cuadro).
+- Las teclas son las de `MENU_KEYS` (Enter, Z y Espacio aceptan; Escape y X cancelan; flechas y WASD); pásale tu
+  propio `MenuInput` para cambiarlas. Aceptar y cancelar no repiten al mantenerlos; las flechas sí.
+
+</details>
+
+<details>
 <summary><strong>Texto y botones</strong></summary>
 
 - `richTextConfig` fija una vez la fuente y el lector de códigos. Por defecto el lector es `parseText` de
@@ -433,7 +482,7 @@ html.sin-puntero, html.sin-puntero * { cursor: none; }
 - [x] Números de balance, textos, elementos y estados del combate configurables por juego.
 - [x] Armado del equipo en combate y curva de experiencia como módulos opcionales.
 - [x] Estado de partida, ranuras de guardado y lógica del mapa por casillas.
-- [ ] Componentes de interfaz: cuadro de diálogo con elecciones, listas y menús con cursor.
+- [x] Componentes de interfaz: cuadro de diálogo con elecciones, listas y menús con cursor.
 - [ ] Un ejemplo mínimo jugable (un mapa, un diálogo, un combate).
 
 ## Desarrollo
@@ -441,7 +490,7 @@ html.sin-puntero, html.sin-puntero * { cursor: none; }
 ```bash
 npm install
 npx tsc --noEmit   # tipos
-npx vitest run     # pruebas (combate, eventos, mapa, partida, guardado, texto, ajustes, render)
+npx vitest run     # pruebas (combate, eventos, mapa, partida, guardado, interfaz, texto, ajustes, render)
 npx tsx tools/logo.ts [--preview=<png>]   # regenera el logo
 ```
 

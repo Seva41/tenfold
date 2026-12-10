@@ -15,7 +15,8 @@ español. Guía de uso en `README.md`.
 - Módulos: `battle/` (combate; reglas, textos y estados de fábrica en `battle/rules.ts`: un número de balance nuevo va
   ahí, no como constante), `events/` (lenguaje e intérprete; `createInterpreter` para los comandos de un juego),
   `map/` (`grid` y `world` sin Phaser; `actor` y `effects` con Phaser), `rpg/` (estado de partida y curva de niveles),
-  `save/` (ranuras y revisión de lo leído), `text/`, `audio/`, `platform/`, `input/`, `render/`. Lo que no usa Phaser
+  `save/` (ranuras y revisión de lo leído), `ui/` (diálogos, listas, elecciones y avisos con `UiKit`; tema y teclas
+  de los menús), `text/`, `audio/`, `platform/`, `input/`, `render/`. Lo que no usa Phaser
   tiene que poder correr en Node (simuladores, bots).
 - Pruebas en `tests/` con un catálogo mínimo propio (`tests/fixtures/catalog.ts`). `tests/battle.test.ts` guarda una
   instantánea de un combate con semilla: si cambia sin querer, se tocó el orden de las llamadas al azar.
