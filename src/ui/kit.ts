@@ -4,8 +4,9 @@
 // de un `MenuInput` (ui/keys.ts).
 import type Phaser from 'phaser';
 import { keyText } from '../input/gamepad';
-import { drawRun, glyphMeasure, keyMarks } from '../render/glyphs';
-import { cachedMeasure, richTextConfig } from '../render/richtext';
+import { drawRun, glyphMeasure, keyLine, keyMarks } from '../render/glyphs';
+import { cachedMeasure, richText, richTextConfig, type RichOpts } from '../render/richtext';
+import { uiText } from '../text/locale';
 import { wrap, type ParsedText, type Span } from '../text/markup';
 import { MenuInput } from './keys';
 import { pages, resolveTheme, scrollHint, scrollTop, type ThemePatch, type UiTheme } from './theme';
@@ -79,12 +80,49 @@ export class UiKit {
   }
 
   get font() { return this.theme.font ?? richTextConfig.font; }
-  private get hero() { return this.opts.hero?.() ?? ''; }
+  /** Nombre del protagonista (para `\N[1]`). */
+  get hero() { return this.opts.hero?.() ?? ''; }
   private parse(raw: string): ParsedText { return (this.opts.parse ?? richTextConfig.parse)(raw, this.hero, this.theme.colors.text, {}); }
-  private sound(id: Parameters<NonNullable<UiTheme['sound']>>[0]) { this.theme.sound?.(id); }
+  /** Toca el sonido de un momento de la interfaz (los menús propios del juego también lo usan). */
+  sound(id: Parameters<NonNullable<UiTheme['sound']>>[0]) { this.theme.sound?.(id); }
 
   /** Próxima tecla de los menús. */
   key() { return this.input.next(); }
+
+  /** Espera aceptar o cancelar (para cerrar una vista); devuelve cuál fue. */
+  okOrCancel() { return this.input.confirmOrCancel(); }
+
+  /** Espera en el reloj de la escena. */
+  wait(ms: number): Promise<void> { return new Promise(res => this.scene.time.delayedCall(ms, res)); }
+
+  /** Oscurece la pantalla entera (detrás de un menú). */
+  shade(alpha = this.theme.shade) {
+    return this.scene.add.rectangle(this.width / 2, this.height / 2, this.width, this.height, 0x000000, alpha);
+  }
+
+  /**
+   * Línea con teclas o botones dibujados (`{ok}`, `{cancel}`, `{lr}`…: render/glyphs.ts). Con `align: 'right'`, (x, y)
+   * es la esquina superior derecha.
+   */
+  keyLabel(text: string, color = this.theme.colors.hint, size = this.theme.size, x = 0, y = 0, align: 'left' | 'right' = 'left') {
+    return keyLine(this.scene, text, x, y, { font: this.font, size, color, align });
+  }
+
+  /** Texto con color y botones, partido en líneas a lo ancho (render/richtext.ts); el nombre del protagonista es el del kit. */
+  rich(text: string, x: number, y: number, o: RichOpts) { return richText(this.scene, text, x, y, { hero: this.hero, ...o }); }
+
+  /** Texto de varias líneas que se parte a lo ancho, con la letra de la interfaz. */
+  para(text: string, x: number, y: number, width: number, color = this.theme.colors.text, size = this.theme.size, style: Partial<Phaser.Types.GameObjects.Text.TextStyle> = {}) {
+    return this.scene.add.text(x, y, text, { fontFamily: this.font, fontSize: size, color, wordWrap: { width }, ...style });
+  }
+
+  /** Barra redondeada (vida, magia, avance) que se llena `frac`, sobre el fondo de las barras del tema. */
+  bar(x: number, y: number, w: number, h: number, frac: number, color: number | string, g = this.scene.add.graphics()) {
+    const c = typeof color === 'string' ? Number.parseInt(color.replace('#', ''), 16) : color;
+    g.fillStyle(this.theme.fill.track, 1).fillRoundedRect(x, y, w, h, h / 2);
+    if (frac > 0) g.fillStyle(c, 1).fillRoundedRect(x, y, Math.max(h, w * Math.min(1, frac)), h, h / 2);
+    return g;
+  }
 
   /** Panel con fondo y borde redondeados; lo que se le agregue se dibuja relativo a su esquina. */
   panel(x: number, y: number, w: number, h: number): Phaser.GameObjects.Container {
@@ -201,9 +239,9 @@ export class UiKit {
   }
 
   /** Pregunta de sí o no. «No» queda resaltado al abrir y cancelar también es «No». */
-  async confirm(question: string, yes = 'Sí', no = 'No'): Promise<boolean> {
-    const { scene, width: W, height: H } = this;
-    const shade = scene.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.45);
+  async confirm(question: string, yes = uiText.yes, no = uiText.no): Promise<boolean> {
+    const { width: W, height: H } = this;
+    const shade = this.shade();
     const t = this.label(question, this.theme.colors.text, 24);
     const w = Math.max(480, t.width + 60);
     const box = this.panel((W - w) / 2, H / 2 - 110, w, 70);
@@ -211,6 +249,22 @@ export class UiKit {
     const i = await this.list([no, yes], { x: (W - 240) / 2, bottom: H / 2 + 76, width: 240, cancel: 0 });
     box.destroy(); shade.destroy();
     return i === 1;
+  }
+
+  /**
+   * Pregunta con varias respuestas (por ejemplo «Guardar», «Salir sin guardar», «Cancelar»): la pregunta arriba al
+   * centro y la lista debajo. Devuelve el índice elegido; cancelar devuelve `cancel`.
+   */
+  async ask(question: string, options: string[], cancel = options.length - 1, width = 300): Promise<number> {
+    const { width: W, height: H } = this, L = this.theme.lineH;
+    const shade = this.shade();
+    const t = this.label(question, this.theme.colors.text, 24);
+    const w = Math.max(480, t.width + 60);
+    const box = this.panel((W - w) / 2, H / 2 - 130, w, 70);
+    box.add(t.setPosition(30, 20));
+    const i = await this.list(options, { x: (W - width) / 2, bottom: H / 2 + 56 + (options.length - 2) * L, width, cancel });
+    box.destroy(); shade.destroy();
+    return i;
   }
 
   /** Aviso arriba al centro que se va solo. */

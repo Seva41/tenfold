@@ -34,6 +34,8 @@ function cat(): BattleCatalog {
   if (!catalog) throw new Error('Combate sin datos: falta setBattleCatalog (o pasar `catalog` al combate)');
   return catalog;
 }
+/** El catálogo por defecto (el de `setBattleCatalog`). */
+export function battleCatalog(): BattleCatalog { return cat(); }
 let ruleCache: { of: BattleCatalog; rules: BattleRules } | null = null;
 /** Reglas de un catálogo (las de fábrica con sus cambios), guardadas para no rearmarlas en cada enemigo. */
 function rulesOf(c: BattleCatalog): BattleRules {

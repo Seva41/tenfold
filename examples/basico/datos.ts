@@ -1,6 +1,7 @@
 // Datos del ejemplo: personajes, enemigos, habilidades, objetos, la curva de niveles, la partida, los dos mapas y sus
 // eventos. Todo es información: las escenas (escenas.ts) no saben nada de esta historia.
 import type { BattleCatalog } from '../../src/battle/battle';
+import type { FoeLog } from '../../src/battle/bestiary';
 import type { ActorDef, EnemyDef, ItemDef, SkillDef, Stats } from '../../src/battle/types';
 import type { Cmd, EventPage, MapEvent } from '../../src/events/dsl';
 import { parseCodeMap, type CodeMapSource, type ParsedCodeMap } from '../../src/map/codemap';
@@ -23,7 +24,7 @@ export const HABILIDADES: Record<string, SkillDef> = {
 const enemigo = (e: Partial<EnemyDef> & Pick<EnemyDef, 'id' | 'name'>): EnemyDef => ({ level: 0, mult: {}, actions: [{ skill: 'attack', weight: 1 }], ...e });
 export const ENEMIGOS: Record<string, EnemyDef> = {
   slime: enemigo({ id: 'slime', name: 'Slime', weak: ['fire'], drop: { item: 'pocion', chance: 0.3 } }),
-  slime_rey: enemigo({ id: 'slime_rey', name: 'Rey Slime', level: 2, boss: true, rank: 'boss', mult: { hp: 2.5, atk: 1.2 }, weak: ['fire'],
+  slime_rey: enemigo({ id: 'slime_rey', name: 'Rey Slime', level: 2, boss: true, rank: 'boss', mult: { hp: 1.8, atk: 1.1 }, weak: ['fire'],
     actions: [{ skill: 'attack', weight: 2 }, { skill: 'mordisco', weight: 1 }],
     phases: [{ below: 0.5, say: '¡El Rey Slime llama a su corte!', summon: ['slime'] }] }),
 };
@@ -65,17 +66,23 @@ export class Partida extends RpgState {
   x = 4;
   y = 9;
   dir: 'down' | 'left' | 'right' | 'up' = 'down';
+  /** Bestiario (battle/bestiary): lo visto de cada enemigo y los elementos descubiertos. */
+  foes: Record<string, FoeLog> = {};
+  bestiary: Record<string, string[]> = {};
   get progression() { return curva; }
   actorDef(id: string) { return ACTORES[id]; }
   itemDef(id: string) { return OBJETOS[id]; }
   get heroName() { return ACTORES.ana.name; }
 
-  toJSON() { return { ...this.partyJSON(), actors: this.actors, map: this.map, x: this.x, y: this.y, dir: this.dir }; }
+  toJSON() { return { ...this.partyJSON(), actors: this.actors, map: this.map, x: this.x, y: this.y, dir: this.dir, foes: this.foes, bestiary: this.bestiary }; }
   static fromJSON(d: unknown): Partida {
     const p = new Partida(), r = (d ?? {}) as Record<string, unknown>;
     p.readParty(r, id => !!ACTORES[id]);
     for (const id of [...p.party, ...p.reserve]) Object.assign(p.actor(id), (r.actors as Record<string, object> | undefined)?.[id] ?? {});
     if (typeof r.map === 'number' && MAPAS[r.map]) Object.assign(p, { map: r.map, x: Number(r.x) || 0, y: Number(r.y) || 0 });
+    // Un ejemplo: se confía en lo guardado (un juego lo revisaría con save/sanitize).
+    if (r.foes && typeof r.foes === 'object') p.foes = JSON.parse(JSON.stringify(r.foes));
+    if (r.bestiary && typeof r.bestiary === 'object') p.bestiary = JSON.parse(JSON.stringify(r.bestiary));
     return p;
   }
 }

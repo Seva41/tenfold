@@ -1,7 +1,8 @@
-// Las escenas del ejemplo, sobre las escenas base del motor: el mapa (GridMapScene) con mapas escritos en el código, la
-// interfaz (UiScene) y el puente entre los eventos y las escenas (createHost). El combate usa la interfaz con menús.
+// Las escenas del ejemplo, sobre las escenas base del motor: la presentación (SplashScene), el mapa (GridMapScene) con
+// mapas escritos en el código, la interfaz (UiScene) con los menús hechos (objetos, formación, bestiario), el combate
+// (TurnBattleScene) y el puente entre los eventos y las escenas (createHost).
 import Phaser from 'phaser';
-import { Battle, makeEnemy, runBattle, seeded, setBattleCatalog } from '../../src/battle/battle';
+import { Battle, makeEnemy, seeded, setBattleCatalog } from '../../src/battle/battle';
 import type { Cmd, Dir, MapMeta } from '../../src/events/dsl';
 import { run, type BattleResult } from '../../src/events/interp';
 import { DEFAULT_LAYOUT } from '../../src/map/actor';
@@ -10,9 +11,16 @@ import { createSaveSlots } from '../../src/save/slots';
 import { createHost } from '../../src/scenes/host';
 import { DEFAULT_MAP_CONFIG, GridMapScene, type MapEntry, type MapSceneConfig } from '../../src/scenes/map';
 import { UiScene } from '../../src/scenes/ui';
-import { menuBattleIO } from '../../src/ui/battle';
+import { createBestiary } from '../../src/battle/bestiary';
+import { DEFAULT_BATTLE_CONFIG, scaleConfig, TurnBattleScene, type BattleSceneData } from '../../src/scenes/battle';
+import { SplashScene } from '../../src/scenes/splash';
+import { bestiaryView } from '../../src/ui/menus/bestiary';
+import { formationMenu } from '../../src/ui/menus/formation';
+import { inventoryMenu } from '../../src/ui/menus/items';
+import { ZoneBanner } from '../../src/ui/zone';
+import logoMotor from '../../src/brand/logo-64.png';
 import { crearArte, PJ } from './arte';
-import { ACTORES, CATALOGO, EVENTOS, HABILIDADES, MAPAS, OBJETOS, Partida, TROPAS } from './datos';
+import { ACTORES, CATALOGO, EVENTOS, MAPAS, OBJETOS, Partida, TROPAS } from './datos';
 
 setBattleCatalog(CATALOGO);
 
@@ -39,29 +47,46 @@ const host = createHost({
 const semilla = Number(new URLSearchParams(location.search).get('semilla'));
 const azar = seeded(Number.isFinite(semilla) && semilla > 0 ? semilla : Date.now() % 1e9);
 
-/** Un combate con la interfaz de menús del motor: experiencia, oro y botín al ganar. */
+/** El bestiario: los enemigos del catálogo y los grupos que pueden salir más de una vez. */
+const libro = createBestiary({ troops: Object.fromEntries(Object.entries(TROPAS).map(([k, members]) => [k, { members }])) });
+
+/** Un combate en la escena de combate del motor; la pantalla de victoria aplica la experiencia, el oro y el botín. */
 async function pelear(tropa: string, canEscape: boolean, _canLose = true): Promise<BattleResult> {
-  const ui = interfaz(), io = menuBattleIO(ui.kit);
   const ids = TROPAS[tropa];
   const enemigos = ids.map((id, i) => makeEnemy(id, 1, i, ids.length > 1 ? ` ${'ABC'[i]}` : ''));
-  const combate = new Battle({ party: partida.combatants(id => ACTORES[id].name), enemies: enemigos, rng: seeded(Math.floor(azar() * 1e9)), items: partida.items, canEscape });
-  const r = await runBattle(combate, io);
-  io.close();
+  const combate = new Battle({ party: partida.combatants(id => ACTORES[id].name), enemies: enemigos, rng: seeded(Math.floor(azar() * 1e9)), items: partida.items, canEscape, known: partida.bestiary });
+  interfaz().zona.hide();
+  const r = await new Promise<BattleResult>(done => {
+    juego().scene.run('combate', { battle: combate, done, rewards: () => partida.applyVictory(combate) } satisfies BattleSceneData);
+    juego().scene.bringToTop('interfaz');
+  });
+  juego().scene.stop('combate');
+  libro.record(partida, combate, partida.map, r === 'win');
   for (const [id, n] of Object.entries(partida.items)) if (n <= 0) delete partida.items[id];
-  if (r === 'win') {
-    const v = partida.applyVictory(combate);
-    const lineas = [`¡Victoria! ${v.exp} de experiencia y ${v.gold} de oro.`];
-    for (const d of v.drops) lineas.push(`Consiguen: ${OBJETOS[d].name}.`);
-    for (const u of v.levelUps) lineas.push(`${ACTORES[u.id].name} sube al nivel ${u.level}.` + u.learned.map(s => ` Aprende ${HABILIDADES[s].name}.`).join(''));
-    await ui.say({ text: lineas.join('<br>') });
-  } else if (r === 'lose') {
+  if (r === 'lose') {
     partida.healAll();
-    await ui.say({ text: 'El equipo cae... y despierta en la aldea.', pos: 'middle', dim: true });
+    await interfaz().say({ text: 'El equipo cae... y despierta en la aldea.', pos: 'middle', dim: true });
   } else partida.syncFrom(combate);
   return r;
 }
 
 // ---------- Escenas ----------
+
+/** Presentación con el sello del motor; mientras se ve, no hay nada que cargar (el arte se dibuja con código). */
+export const Presentacion = new SplashScene('presentacion', { next: 'arranque', logoUrl: logoMotor, ms: 1800 });
+
+/** El combate del motor con el arte del ejemplo (la hoja de personajes): el slime para los enemigos. */
+export class Combate extends TurnBattleScene {
+  constructor() { super('combate'); }
+  // Dos lugares de tarjeta (el equipo es de dos), en una pantalla de 960×540.
+  protected override get battleConfig() { return { ...scaleConfig(DEFAULT_BATTLE_CONFIG, this.scale.width, this.scale.height), cardSlots: 2 }; }
+  private row(c: { id: string; side: string }) { return c.side === 'party' ? PJ[c.id as 'ana' | 'leo'] : PJ.slime; }
+  protected override foeArt(c: { id: string; side: string }) { return { key: 'chars', frame: this.row(c) * 12 + 1, w: 16, h: 16 }; }
+  // Mirando a la izquierda (cuadros 3 a 5 de la fila).
+  protected override heroArt(c: { id: string; side: string }) { return { key: 'chars', frame: this.row(c) * 12 + 4 }; }
+  protected override cardFace(c: { id: string; side: string }, x: number, y: number) { return this.add.sprite(x, y + 20, 'chars', this.row(c) * 12 + 1).setScale(3).setOrigin(0.5, 1); }
+  protected override turnIcon(c: { id: string; side: string }, x: number, y: number, size: number) { return this.add.image(x, y, 'chars', this.row(c) * 12 + 1).setScale(Math.floor((size - 6) / 16) || 1); }
+}
 
 /** Crea el arte y abre la interfaz; la interfaz pregunta si se continúa la partida guardada. */
 export class Arranque extends Phaser.Scene {
@@ -73,10 +98,13 @@ export class Arranque extends Phaser.Scene {
 }
 
 export class Interfaz extends UiScene {
+  /** Nombre del lugar arriba a la izquierda al entrar. */
+  zona!: ZoneBanner;
   constructor() { super('interfaz', { theme: { size: 22, lineH: 30 }, hero: () => partida.heroName }); }
 
   override create() {
     super.create();
+    this.zona = new ZoneBanner(this.kit);
     void this.empezar();
   }
 
@@ -89,35 +117,69 @@ export class Interfaz extends UiScene {
     if (!guardada) await this.say({ text: '{move} para caminar, {ok} para hablar y examinar, {menu} para el menú.', pos: 'middle' });
   }
 
-  /** Menú del mapa: estado del equipo, objetos y guardar. */
+  /** Menú del mapa: los menús hechos del motor y guardar. */
   async menu() {
     for (;;) {
-      const i = await this.list(['Estado', 'Objetos', 'Guardar', 'Cerrar'], { x: 40, bottom: 220, width: 220, cancel: 3 });
-      if (i === 0) {
-        const lineas = partida.party.map(id => {
-          const st = partida.actor(id), s = partida.stats(id);
-          return `${ACTORES[id].name}  Nv.${st.level}  Vida ${st.hp}/${s.hp}  Magia ${st.mp}/${s.mp}`;
-        });
-        await this.say({ text: [...lineas, `Oro: ${partida.gold}`].join('<br>') });
-      } else if (i === 1) await this.objetos();
-      else if (i === 2) await host.save();
+      const i = await this.list(['Objetos', 'Formación', 'Bestiario', 'Guardar', 'Cerrar'], { x: 40, bottom: 220, width: 220, cancel: 4 });
+      if (i === 0) await this.objetos();
+      else if (i === 1) await this.formacion();
+      else if (i === 2) await this.bestiario();
+      else if (i === 3) await host.save();
       else return;
     }
   }
 
-  private async objetos() {
-    const bolsa = Object.entries(partida.items).filter(([, n]) => n > 0);
-    if (!bolsa.length) { await this.toast('No hay objetos'); return; }
-    const i = await this.list(bolsa.map(([id, n]) => `${OBJETOS[id].name}  x${n}`), { x: 40, bottom: 220, width: 320, allowCancel: true });
-    if (i < 0) return;
-    const def = OBJETOS[bolsa[i][0]], heal = def.effects?.find(e => e.e === 'heal');
-    if (!heal) { await this.toast(def.desc || def.name); return; }
-    const j = await this.list(partida.party.map(id => ACTORES[id].name), { x: 380, bottom: 220, width: 220, allowCancel: true });
-    if (j < 0) return;
-    const id = partida.party[j], st = partida.actor(id);
-    st.hp = Math.min(partida.stats(id).hp, st.hp + (heal.flat ?? 0));
-    partida.addItem(def.id, -1);
-    await this.toast(`${ACTORES[id].name} recupera vida`);
+  private objetos() {
+    const kit = this.kit;
+    return inventoryMenu(kit, {
+      tabs: [{ name: 'Objetos', ids: () => Object.keys(partida.items).filter(id => partida.items[id] > 0), empty: 'No hay objetos.', ok: 'usar' }],
+      count: id => partida.items[id] ?? 0,
+      name: id => OBJETOS[id].name,
+      color: id => (OBJETOS[id].kind === 'weapon' ? '#ffb070' : '#8fd8ff'),
+      detail: id => ({ kind: OBJETOS[id].kind === 'weapon' ? 'Arma' : 'Objeto', text: OBJETOS[id].desc || OBJETOS[id].name }),
+      use: async id => {
+        const heal = OBJETOS[id].effects?.find(e => e.e === 'heal');
+        if (!heal) { await kit.toast(OBJETOS[id].desc || OBJETOS[id].name); return; }
+        const j = await this.list(partida.party.map(a => ACTORES[a].name), { x: 380, bottom: 220, width: 220, allowCancel: true });
+        if (j < 0) return;
+        const a = partida.party[j], st = partida.actor(a);
+        st.hp = Math.min(partida.stats(a).hp, st.hp + (heal.flat ?? 0));
+        partida.addItem(id, -1);
+        await kit.toast(`${ACTORES[a].name} recupera vida`);
+      },
+    });
+  }
+
+  private formacion() {
+    return formationMenu(this.kit, {
+      party: partida.party, reserve: partida.reserve, maxActive: partida.maxActive,
+      fixed: id => id === 'ana',
+      name: id => ACTORES[id].name,
+      level: id => partida.actor(id).level,
+      role: id => ACTORES[id].role ?? '',
+      life: id => [partida.actor(id).hp, partida.stats(id).hp],
+      magic: id => [partida.actor(id).mp, partida.stats(id).mp],
+      face: (id, x, y, size) => this.add.sprite(x + size / 2, y + size / 2, 'chars', PJ[id as 'ana' | 'leo'] * 12 + 1).setScale(Math.floor(size / 16) || 1),
+    });
+  }
+
+  private bestiario() {
+    const lista = libro.entries();
+    return bestiaryView(this.kit, {
+      count: lista.length,
+      entry: i => { const k = libro.knowledge(partida, lista[i]); return { name: k ? lista[i].name : '???', color: lista[i].boss ? '#ff9a8a' : '#ffffff', known: !!k, done: k?.done ?? 0 }; },
+      progress: () => libro.completion(partida),
+      detail: i => {
+        const k = libro.knowledge(partida, lista[i]);
+        if (!k) return null;
+        return {
+          name: lista[i].name, rank: lista[i].boss ? ['JEFE', '#ff9a8a'] : undefined, done: k.done,
+          facts: [[`Visto ${k.log.seen} · Vencido ${k.log.won}`, '#c8d0e0', 18], [`Nivel ${k.log.lv} · Vida ${k.log.hp}`, '#c8d0e0', 18]],
+          rows: [{ title: 'Débil a', parts: k.weak.map(el => [el, '#ffd24a']) }, { title: 'Por descubrir', parts: [[`${k.missing}`, '#9fb0d0']] }],
+        };
+      },
+      portrait: (_i, x, y, size) => this.add.image(x + size / 2, y + size / 2, 'chars', PJ.slime * 12 + 1).setScale(Math.floor(size / 24)),
+    });
   }
 }
 
@@ -144,6 +206,7 @@ export class Mapa extends GridMapScene {
   protected override isObjectGraphic(key: string) { return OBJETOS_DEL_MAPA.has(Number(key)); }
 
   override init(data: MapEntry) { super.init(data); partida.map = data.map; }
+  protected override onCreate() { interfaz().zona?.show(MAPAS[this.mapId].meta.name); }
   protected override savePosition(x: number, y: number, dir: Dir) { Object.assign(partida, { x, y, dir }); }
   protected override onMenu() { return interfaz().menu(); }
   protected override async startEncounter(tropa: string) {

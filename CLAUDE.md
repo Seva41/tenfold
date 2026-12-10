@@ -1,7 +1,8 @@
 # CLAUDE.md
 
 Tenfold Engine: motor de RPG por turnos en 2D (TypeScript + Phaser 4). Todo (código, comentarios, documentación) va en
-español. Guía de uso en `README.md`.
+español. Presentación en `README.md`; guía por tema en `docs/` (índice en `docs/README.md`); cambios por versión en
+`CHANGELOG.md`. Un módulo nuevo o un cambio de API se anota en los tres.
 
 - Nada de `src/` importa de afuera salvo Phaser y otros archivos del motor (`tests/limite.test.ts`). Lo que cambia de
   un juego a otro entra por configuración o parámetro, nunca por una importación. Los comentarios no nombran un juego
@@ -13,13 +14,18 @@ español. Guía de uso en `README.md`.
   de los simuladores del juego.
 - Verificar: `npx tsc --noEmit && npx vitest run`. Logo: `npx tsx tools/logo.ts [--preview=<png>]`.
 - Módulos: `battle/` (combate; reglas, textos y estados de fábrica en `battle/rules.ts`: un número de balance nuevo va
-  ahí, no como constante), `events/` (lenguaje e intérprete; `createInterpreter` para los comandos de un juego),
+  ahí, no como constante; `bestiary`, `auto` y `gauntlet`: bestiario, jugador automático y combates seguidos), `events/` (lenguaje e intérprete; `createInterpreter` para los comandos de un juego),
   `map/` (`grid` y `world` sin Phaser; `actor` y `effects` con Phaser), `rpg/` (estado de partida y curva de niveles),
   `save/` (ranuras y revisión de lo leído), `ui/` (diálogos, listas, elecciones y avisos con `UiKit`; tema y teclas
-  de los menús; `ui/battle`, combate por menús), `scenes/` (`GridMapScene` y `UiScene` para extender con ganchos,
-  `createHost`), `text/`, `audio/`, `platform/`, `input/`, `render/`. `map/codemap` arma mapas escritos con
+  de los menús; `ui/battle`, combate por menús; `ui/menus/*`, menús completos sobre un store; `ui/card`, `ui/zone`),
+  `scenes/` (`GridMapScene`, `UiScene`, `TurnBattleScene` y `SplashScene` para extender con ganchos, `createHost`),
+  `text/` (`locale`: textos del motor en español e inglés, `uiText`), `audio/` (`synth` y `compose`: música por
+  código), `platform/`, `input/`, `render/`, `dev/` (herramientas: `walker`, `lint`, `autotile`; sin `fs`: reciben
+  los datos) y `engine.ts` (`ENGINE_NAME`). `map/codemap` arma mapas escritos con
   caracteres. Lo que no usa Phaser tiene que poder correr en Node (simuladores, bots).
-- Un gancho nuevo de `GridMapScene` es un método protegido con el comportamiento de antes como cuerpo: un juego que no
+- Un texto que ve el jugador va en `text/locale.ts`, en las dos tablas (`ES` y `EN`; `tests/menus.test.ts` revisa que
+  tengan las mismas claves). Los del combate sin Phaser van en `battle/rules.ts` (`DEFAULT_TEXT` y `EN_TEXT`).
+- Un gancho nuevo de `GridMapScene` o `TurnBattleScene` es un método protegido con el comportamiento de antes como cuerpo: un juego que no
   lo sobrescribe no cambia.
 - Ejemplo jugable en `examples/basico/` (`npm run example`). `npm run example:check` lo juega con Playwright y falla
   si algo no pasó: correrlo después de cambiar escenas, interfaz, eventos o mapa. Usa `?semilla=7` para que el

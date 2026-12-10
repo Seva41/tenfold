@@ -19,6 +19,13 @@ export const MENU_BATTLE_TEXT: Readonly<MenuBattleText> = {
   stat: { atk: 'Ataque', def: 'Defensa', mag: 'Poder mágico', res: 'Resistencia', agi: 'Agilidad' },
 };
 
+/** Los textos del combate por menús en inglés (con `describe: describeEventEn`). */
+export const MENU_BATTLE_TEXT_EN: Readonly<MenuBattleText> = {
+  attack: 'Attack', skills: 'Skills', items: 'Items', guard: 'Guard', escape: 'Flee',
+  life: 'HP', magic: 'MP',
+  stat: { atk: 'Attack', def: 'Defense', mag: 'Magic', res: 'Resistance', agi: 'Agility' },
+};
+
 export interface MenuBattleOptions {
   text?: Partial<MenuBattleText>;
   /** Línea que cuenta un evento del combate (null: no se cuenta). Por defecto, `describeEvent`. */
@@ -42,6 +49,28 @@ export function describeEvent(e: BEvent, b: Battle, t: MenuBattleText = MENU_BAT
     case 'phase': return e.text;
     case 'summon': return `${e.who.name} llama refuerzos.`;
     case 'swap': return `${e.in.name} entra en lugar de ${e.out.name}.`;
+    case 'msg': return e.text;
+    default: return null;
+  }
+}
+
+/** Cómo se cuenta cada evento en inglés. */
+export function describeEventEn(e: BEvent, b: Battle, t: MenuBattleText = MENU_BATTLE_TEXT_EN): string | null {
+  switch (e.t) {
+    case 'use': return `${e.who.name}: ${e.name}.`;
+    case 'dmg': return `${e.target.name} takes ${e.n} damage.${e.crit ? ' Critical!' : ''}${e.weak ? ' A weak point!' : ''}`;
+    case 'heal': return `${e.target.name} recovers ${e.n} ${t.life}.`;
+    case 'status': return e.on ? `${e.target.name}: ${statusName(e.id, b.catalog)}.` : `${e.target.name} recovers from ${statusName(e.id, b.catalog)}.`;
+    case 'buff': return `${e.target.name}'s ${t.stat[e.stat]} ${e.up ? 'rises' : 'falls'}.`;
+    case 'ko': return `${e.target.name} falls.`;
+    case 'revive': return `${e.target.name} gets back up.`;
+    case 'guard': return `${e.who.name} guards.`;
+    case 'break': return `${e.target.name} is off guard!`;
+    case 'charge': return `${e.who.name} prepares ${e.name}.`;
+    case 'cancel': return `${e.who.name} loses what it was preparing.`;
+    case 'phase': return e.text;
+    case 'summon': return `${e.who.name} calls for help.`;
+    case 'swap': return `${e.in.name} takes ${e.out.name}'s place.`;
     case 'msg': return e.text;
     default: return null;
   }

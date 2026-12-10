@@ -51,9 +51,11 @@ await page.waitForTimeout(400);
 await foto('bloque');
 check(!!(await estado()).flags.Puente, 'el bloque sobre la losa enciende «Puente»');
 
-// Menú: guardar.
+// Menú: objetos, formación y guardar.
 await tecla('Escape', 1, 400); await foto('menu');
-await tecla('ArrowDown', 2, 200); await tecla('Enter', 1, 1500);
+await tecla('Enter', 1, 500); await foto('objetos'); await tecla('Escape', 1, 400);
+await tecla('ArrowDown', 1, 200); await tecla('Enter', 1, 500); await foto('formacion'); await tecla('Escape', 1, 400);
+await tecla('ArrowDown', 3, 200); await tecla('Enter', 1, 1500);
 await tecla('Escape', 1, 400);
 check(await page.evaluate(() => !!localStorage.getItem('tenfold-ejemplo.1')), 'el menú guarda la partida');
 
@@ -78,6 +80,11 @@ for (let i = 0; i < 300 && (await page.evaluate(() => !!(window as any).ejemplo.
 await foto('tras-combate');
 const fin = await estado();
 check(!!fin.flags.ReyVencido && fin.gold > 0, 'atacando sin parar, el equipo vence al Rey Slime y gana oro');
+check(await page.evaluate(() => (window as any).ejemplo.partida().foes.slime_rey?.won === 1), 'el bestiario anota al Rey Slime vencido');
+
+// El bestiario, desde el menú.
+await tecla('Escape', 1, 400); await tecla('ArrowDown', 2, 200); await tecla('Enter', 1, 600); await foto('bestiario');
+await tecla('Escape', 1, 400); await tecla('Escape', 1, 400);
 
 check(!errors.length, `sin errores de página${errors.length ? ': ' + errors.join(' | ') : ''}`);
 await browser.close();

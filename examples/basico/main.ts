@@ -4,7 +4,7 @@ import Phaser from 'phaser';
 import '../../src/render/graphics';   // arcos baratos, textos completos, píxeles enteros con zoom
 import '../../src/input/gamepad';     // el mando llega como teclas
 import '../../src/input/pointer';     // el puntero se esconde cuando no se usa
-import { Arranque, depurar, Interfaz, Mapa, registrarJuego } from './escenas';
+import { Arranque, Combate, depurar, Interfaz, Mapa, Presentacion, registrarJuego } from './escenas';
 
 const juego = new Phaser.Game({
   type: Phaser.AUTO,
@@ -14,8 +14,8 @@ const juego = new Phaser.Game({
   pixelArt: true,
   backgroundColor: '#0b0f1a',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  // La interfaz va al final: se dibuja encima del mapa.
-  scene: [Arranque, Mapa, Interfaz],
+  // La interfaz va al final: se dibuja encima del mapa y del combate. La presentación, primero (no sale con Playwright).
+  scene: [Presentacion, Arranque, Mapa, Combate, Interfaz],
 });
 registrarJuego(juego);
 (window as unknown as { ejemplo: typeof depurar }).ejemplo = depurar;

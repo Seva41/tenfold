@@ -109,6 +109,24 @@ export const DEFAULT_TEXT: BattleText = {
   escapeFailed: 'No se pudo escapar.',
 };
 
+/** Los mensajes del combate en inglés: `rules: { text: EN_TEXT }` en el catálogo. */
+export const EN_TEXT: BattleText = {
+  stillBroken: n => `${n} is still off guard.`,
+  rises: n => `${n} gets back up.`,
+  swap: (out, next) => `${out} leaves the battle. ${next} steps in.`,
+  taunt: n => `${n} draws the enemies' attention.`,
+  nothingToSteal: 'There is nothing to steal.',
+  stole: item => `Stole ${item}!`,
+  stealFailed: 'Could not steal anything.',
+  scanKnown: 'You already know all its weak points.',
+  scanNone: n => `${n} has no weaknesses or resistances.`,
+  killFinal: n => `${n} won't go down that easily, but it felt that.`,
+  noSummon: 'Nobody answers the call.',
+  statusGuarded: n => `${n} won't be stunned again so soon.`,
+  escaped: (n, alone) => (alone ? `${n} escaped.` : 'The party escaped.'),
+  escapeFailed: 'Could not escape.',
+};
+
 export const DEFAULT_RULES: Readonly<BattleRules> = {
   brokenMult: 1.5,
   enemyDamage: 0.7,
@@ -185,4 +203,12 @@ export const DEFAULT_STATUSES: Readonly<Record<string, StatusDef>> = {
   sleep: { name: 'sueño', skip: n => `${n} duerme.`, wakesOnHit: true, interrupts: true },
   mute: { name: 'mudez', blocksMagic: true },
   poison: { name: 'veneno', dot: { pct: 0.06, bossPct: 0.02 } },
+};
+
+/** Los estados de fábrica con nombres y mensajes en inglés: `statuses: EN_STATUSES` en el catálogo. */
+export const EN_STATUSES: Readonly<Record<string, StatusDef>> = {
+  stun: { ...DEFAULT_STATUSES.stun, name: 'stun', skip: n => `${n} is stunned.` },
+  sleep: { ...DEFAULT_STATUSES.sleep, name: 'sleep', skip: n => `${n} is asleep.` },
+  mute: { ...DEFAULT_STATUSES.mute, name: 'silence' },
+  poison: { ...DEFAULT_STATUSES.poison, name: 'poison' },
 };
