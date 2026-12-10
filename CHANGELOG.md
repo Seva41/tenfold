@@ -2,6 +2,36 @@
 
 Tenfold is at 0.x: minor versions may include breaking changes. Each version has its tag `v<version>`.
 
+## 0.8.0
+
+**New**
+
+- `scenes/splash`: `style: 'logo'` shows the engine's logo large with its name centered below, instead of the seal.
+  `engineMark` draws that logo and name in any scene.
+- `scenes/battle`: `layout` and `minLayout`. On a screen smaller than 960×540 in either direction, or portrait, the
+  scene draws on a larger area and the camera zooms out to fit it, so nothing overlaps. Larger screens don't change.
+- `scenes/battle`: without icon art, the command bar shows each command's initial instead of empty buttons.
+- Continuous integration with GitHub Actions: types, tests and the example played in Chromium on every push and pull
+  request.
+- The example is now in English (`examples/basic/`, with `setLocale('en')` and the English battle rules), takes
+  `?size=WxH` to build the game at another resolution, and its check (`tools/check-example.ts`) also plays a battle at
+  1280×720, 640×360 and 540×960.
+
+**Fixed**
+
+- The splash seal's text ("hecho con…") was written in the code; it now comes from `uiText.splash.madeWith`, so it is
+  "made with…" in English.
+- `scenes/battle`: on a narrow screen the command help no longer covers the turn order.
+- The 0.7.0 commit included the example's screenshots by mistake; they are gone and ignored.
+
+**Changed**
+
+- The example moved from `examples/basico/` to `examples/basic/` and its query parameter from `?semilla=` to `?seed=`.
+- `TurnBattleScene`'s default `battleConfig` scales from `this.layout` instead of the screen size. A game that
+  overrides it with `this.scale.width` keeps working on screens of at least 960×540.
+
+**No behavior changes**: seeded battles give the same results as in 0.7.0.
+
 ## 0.7.0
 
 **New**

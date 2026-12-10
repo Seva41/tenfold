@@ -34,9 +34,12 @@ anota en los tres.
   tengan las mismas claves). Los del combate sin Phaser van en `battle/rules.ts` (`DEFAULT_TEXT` y `EN_TEXT`).
 - Un gancho nuevo de `GridMapScene` o `TurnBattleScene` es un método protegido con el comportamiento de antes como cuerpo: un juego que no
   lo sobrescribe no cambia.
-- Ejemplo jugable en `examples/basico/` (`npm run example`). `npm run example:check` lo juega con Playwright y falla
-  si algo no pasó: correrlo después de cambiar escenas, interfaz, eventos o mapa. Usa `?semilla=7` para que el
-  combate del jefe sea siempre el mismo; si un cambio en el combate lo hace perder, ajustar el ejemplo, no la
-  prueba.
+- Ejemplo jugable en `examples/basic/` (`npm run example`), en inglés: sus textos y nombres van en inglés y sus
+  comentarios en español, como el resto. `npm run example:check` (`tools/check-example.ts`) lo juega con Playwright y
+  falla si algo no pasó, también en otras resoluciones (`?size=WxH`); deja las capturas en `example-shots/`, ignorada.
+  Correrlo después de cambiar escenas, interfaz, eventos o mapa. Usa `?seed=7` para que el combate del jefe sea
+  siempre el mismo; si un cambio en el combate lo hace perder, ajustar el ejemplo, no la prueba.
+- GitHub Actions (`.github/workflows/ci.yml`) corre tipos, pruebas y el ejemplo en cada push y pull request.
+- Commits: agregar los archivos por nombre o carpeta, no con `git add -A` (en la 0.7.0 se colaron capturas).
 - Pruebas en `tests/` con un catálogo mínimo propio (`tests/fixtures/catalog.ts`). `tests/battle.test.ts` guarda una
   instantánea de un combate con semilla: si cambia sin querer, se tocó el orden de las llamadas al azar.

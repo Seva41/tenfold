@@ -37,13 +37,21 @@ what is left (HP, MP, items) into its state and records the bestiary.
 `battleConfig` (a getter) gives the font, colors, the color of each element and status, enemy height by rank, where
 each member stands (`partyFeet`), the cards (`cardY`, `cardH`, `cardW` and `cardSlots`, how many fit), plate width and
 member scale. `DEFAULT_BATTLE_CONFIG` is designed for 1152×648; `scaleConfig(config, width, height)` scales it to
-another screen size. By default the scene already scales it to its own.
+another size. By default the scene already scales it to its drawing area, `this.layout`.
 
 ```ts
 protected override get battleConfig() {
-  return { ...scaleConfig(DEFAULT_BATTLE_CONFIG, this.scale.width, this.scale.height), cardSlots: 2 };
+  return { ...scaleConfig(DEFAULT_BATTLE_CONFIG, this.layout.width, this.layout.height), cardSlots: 2 };
 }
 ```
+
+**Small and portrait screens.** The scene needs at least `minLayout` (960×540) to draw without overlapping. On a
+screen that is smaller in either direction, or portrait, `layout` grows the drawing area to cover `minLayout` with the
+screen's shape and the camera zooms out to fit it: at 640×360 the scene is drawn at 960×540 and shown at two thirds; at
+540×960 it is drawn at 960×1707. On larger screens nothing changes (zoom 1). Override `minLayout` if your
+configuration needs more room (four party cards, for example).
+
+Without icon art (`iconFrame` returns `null`), the command bar shows each command's initial.
 
 ## Hooks
 

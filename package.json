@@ -1,6 +1,6 @@
 {
   "name": "tenfold",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Tenfold Engine: a 2D turn-based RPG engine in TypeScript on Phaser 4",
   "license": "MIT",
   "author": "Sebastian Dinator",
@@ -28,8 +28,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "logo": "tsx tools/logo.ts",
-    "example": "vite examples/basico",
-    "example:check": "tsx tools/probar-ejemplo.ts"
+    "example": "vite examples/basic",
+    "example:check": "tsx tools/check-example.ts"
   },
   "peerDependencies": {
     "phaser": "^4.2.1",

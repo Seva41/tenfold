@@ -113,6 +113,8 @@ export interface UiText {
   zone: {
     unknown: string;
   };
+  /** El sello del motor en la presentación (scenes/splash.ts), con su nombre. */
+  splash: { madeWith(engine: string): string };
   /** Menú del título y la salida al título (ui/menus/title.ts). */
   title: {
     continue: string;
@@ -320,6 +322,7 @@ export const ES: UiText = {
   tutorial: { chip: 'TUTORIAL', next: '{ok} para seguir' },
   credits: { skip: '{ok} acelera   {cancel} salta' },
   zone: { unknown: '—' },
+  splash: { madeWith: e => `hecho con ${e}` },
   title: {
     continue: 'Continuar', newGame: 'Nueva partida', options: 'Opciones', credits: 'Créditos', quit: 'Salir del juego',
     autosaveAtRisk: 'El autoguardado tiene avance sin guardar en una ranura. ¿Reemplazarlo?',
@@ -456,6 +459,7 @@ export const EN: UiText = {
   tutorial: { chip: 'TUTORIAL', next: '{ok} to continue' },
   credits: { skip: '{ok} faster   {cancel} skip' },
   zone: { unknown: '—' },
+  splash: { madeWith: e => `made with ${e}` },
   title: {
     continue: 'Continue', newGame: 'New game', options: 'Options', credits: 'Credits', quit: 'Quit game',
     autosaveAtRisk: 'The autosave has progress that is not in any slot. Replace it?',

@@ -183,8 +183,22 @@ export class TurnBattleScene extends Phaser.Scene {
 
   // ---------- Configuración y ganchos (se sobrescriben) ----------
 
-  /** Medidas y colores. Sobrescríbelo como getter. */
-  protected get battleConfig(): BattleSceneConfig { return scaleConfig(DEFAULT_BATTLE_CONFIG, this.scale.width, this.scale.height); }
+  /** Medidas y colores. Sobrescríbelo como getter (para otro tamaño, escala desde `this.layout`). */
+  protected get battleConfig(): BattleSceneConfig { return scaleConfig(DEFAULT_BATTLE_CONFIG, this.layout.width, this.layout.height); }
+  /**
+   * Lo mínimo que necesita el dibujo del combate (960×540). En una pantalla más chica en algún sentido, o vertical, la
+   * escena se dibuja en un área más grande y la cámara la achica para que entre: nada se encima.
+   */
+  protected get minLayout(): [number, number] { return [960, 540]; }
+  /**
+   * El área en que se dibuja la escena y el zoom de la cámara. Con una pantalla de al menos `minLayout`, es la
+   * pantalla sin zoom; si no, el área crece hasta cubrir `minLayout` con la forma de la pantalla.
+   */
+  protected get layout(): { width: number; height: number; zoom: number } {
+    const w = this.scale.width, h = this.scale.height, [mw, mh] = this.minLayout;
+    const zoom = Math.min(1, w / mw, h / mh);
+    return { width: Math.round(w / zoom), height: Math.round(h / zoom), zoom };
+  }
   /** Carga lo que el combate necesita (fondo, atlas de enemigos, efectos). */
   protected preloadArt(): void { /* nada */ }
   /** Arma animaciones y texturas antes de dibujar (se llama en cada combate; lo ya hecho se salta). */
@@ -270,8 +284,10 @@ export class TurnBattleScene extends Phaser.Scene {
   preload() { this.preloadArt(); }
 
   create() {
-    this.W = this.scale.width; this.H = this.scale.height;
-    this.cameras.main.setBackgroundColor(0x000000);
+    const lay = this.layout;
+    this.W = lay.width; this.H = lay.height;
+    // Con zoom desde la esquina de arriba a la izquierda: el área de dibujo (0..W, 0..H) cubre la pantalla.
+    this.cameras.main.setBackgroundColor(0x000000).setOrigin(0, 0).setZoom(lay.zoom);
     if (!this.textures.exists('softglow')) {
       // Brillo radial suave para las auras de los jefes.
       const cv = this.textures.createCanvas('softglow', 128, 128)!, ctx = cv.getContext();
@@ -1018,7 +1034,12 @@ export class TurnBattleScene extends Phaser.Scene {
     const hint = this.text(bw - 12, 11, t.turnOf(this.current?.name ?? ''), 12, '#9fb0d0').setOrigin(1, 0);
     const btns = this.add.graphics();
     box.add([bg, btns, title, hint]);
-    icons.forEach((ic, i) => { const img = this.icon(ic, 14 + i * step + size / 2, 66); if (img) box.add(img.setAlpha(disabled[i] ? 0.35 : 1)); });
+    icons.forEach((ic, i) => {
+      const x = 14 + i * step + size / 2;
+      // Sin arte de íconos, la inicial del comando.
+      const img = this.icon(ic, x, 66) ?? this.text(x, 66, names[i].slice(0, 1).toUpperCase(), 20, '#dfe6f5', true).setOrigin(0.5);
+      box.add(img.setAlpha(disabled[i] ? 0.35 : 1));
+    });
     const helpBox = this.add.container(this.W / 2, this.bossBar ? 104 : 46).setDepth(35);
     let sel = 0;
     const paint = () => {
@@ -1032,6 +1053,9 @@ export class TurnBattleScene extends Phaser.Scene {
       helpBox.removeAll(true);
       const ht = this.text(0, 0, help[sel], 15, '#dfe6f5').setOrigin(0.5);
       helpBox.add([this.add.graphics().fillStyle(col.panel, 0.85).fillRoundedRect(-ht.width / 2 - 16, -16, ht.width + 32, 32, 16).lineStyle(1.5, col.line, 1).strokeRoundedRect(-ht.width / 2 - 16, -16, ht.width + 32, 32, 16), ht]);
+      // Si en una pantalla angosta pisaría el orden de turnos, baja bajo él.
+      const turns = this.turnBar.getBounds();
+      helpBox.setY(this.bossBar ? 104 : this.W / 2 - ht.width / 2 - 16 < turns.right + 8 ? Math.round(turns.bottom + 24) : 46);
     };
     try {
       // La primera vez que se elige qué hacer: un recorrido que señala cada comando de la barra.

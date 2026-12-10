@@ -54,6 +54,19 @@ class StudioSplash extends SplashScene {
 }
 ```
 
+With `style: 'logo'`, the default drawing is the engine's logo large (200 px) with its name centered below, instead of
+the seal. Load the 256 px logo so it stays sharp:
+
+```ts
+import engineLogo from 'tenfold/brand/logo-256.png';
+
+const EngineSplash = new SplashScene('engine', { next: 'title', logoUrl: engineLogo, style: 'logo' });
+```
+
+`engineMark(scene, x, y, { logo?, text?, size?, color?, gap? })` draws that same logo and name in any scene and returns
+both, to animate them. The seal's text comes from `uiText.splash.madeWith` ("hecho con…" in Spanish, "made with…" in
+English).
+
 `madeWith(scene, x, y, options)` draws the seal (logo and text, centered together) in any scene, for example in the
 credits; load the logo first with `preloadEngineLogo(scene, url)`. `ENGINE_NAME` (also in `tenfold/engine`, without
 Phaser) is the engine's name, for your credits.

@@ -4,7 +4,7 @@ The engine ships its texts in Spanish and English. There are three groups, becau
 
 | What | Where | In English |
 | --- | --- | --- |
-| Interface: menus, slots, options, shop, cards, the title and debug menus, the battle scene, element names | `uiText` (`tenfold/text/locale`) | `setLocale('en')` |
+| Interface: menus, slots, options, shop, cards, the title and debug menus, the splash seal, the battle scene, element names | `uiText` (`tenfold/text/locale`) | `setLocale('en')` |
 | Battle messages (fleeing, stealing, getting up…) and status effects | `rules.text` and the catalog's `statuses` (`tenfold/battle/rules`) | `EN_TEXT`, `EN_STATUSES` |
 | Menu-driven battles | `menuBattleIO(kit, { text, describe })` (`tenfold/ui/battle`) | `MENU_BATTLE_TEXT_EN`, `describeEventEn` |
 

@@ -12,7 +12,8 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2f6feb"></a>
-  <img alt="Version 0.7.0" src="https://img.shields.io/badge/version-0.7.0-e8803a">
+  <a href="https://github.com/Seva41/tenfold/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Seva41/tenfold/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Version 0.8.0" src="https://img.shields.io/badge/version-0.8.0-e8803a">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white">
   <img alt="Phaser 4" src="https://img.shields.io/badge/Phaser-4.2-8a2be2">
 </p>
@@ -48,8 +49,8 @@ code, so you can read it, debug it and step through it as if it were your own.
 > Tenfold is under active development (0.x), so minor versions may break compatibility. Always pin a tag when you
 > install it. Each version's changes are in the [CHANGELOG](CHANGELOG.md).
 >
-> The engine's player-facing texts come in Spanish and English ([Localization](docs/localization.md)). Source comments
-> and the playable example are in Spanish.
+> The engine's player-facing texts come in Spanish and English ([Localization](docs/localization.md)). The playable
+> example is in English; source comments are in Spanish.
 
 ## Features
 
@@ -107,7 +108,7 @@ code, so you can read it, debug it and step through it as if it were your own.
 
   Your game supplies the art, sounds and tutorials through hooks.
 - A menu-driven battle UI, to play battles before you draw anything.
-- A splash screen that loads while it shows, with the "made with Tenfold Engine" seal.
+- A splash screen that loads while it shows: the "made with Tenfold Engine" seal, or the logo large with the name.
 - A title scene with Continue, New game, Options, Credits and, in a desktop app, Quit.
 
 **Save and progression** · `save/`, `rpg/`
@@ -181,7 +182,7 @@ You need **Phaser 4** and a bundler that compiles TypeScript (Vite does it with 
 ```json
 "devDependencies": {
   "phaser": "^4.2.1",
-  "tenfold": "github:Seva41/tenfold#v0.7.0"
+  "tenfold": "github:Seva41/tenfold#v0.8.0"
 }
 ```
 
@@ -250,9 +251,9 @@ if (page) await run(page.cmds, { state, host, map, event: event.id });
 
 ## Example
 
-`examples/basico/` is a small game made only with the engine, with art drawn in code (no image files):
+`examples/basic/` is a small game made only with the engine, with art drawn in code (no image files):
 
-- a village with an old man who wanders;
+- a village with an elder who wanders;
 - a chest and a companion who joins;
 - a block you push onto a pressure plate to open the way;
 - a house with a bed to rest and save;
@@ -266,19 +267,21 @@ In about 600 lines it shows:
 - the item, formation, bestiary and debug menus, and the zone name;
 - `RpgState` with `createProgression`, and save slots.
 
-Its code and texts are in Spanish.
+It runs in English (`setLocale('en')` and the English battle rules). With `?size=1280x720` in the URL (any size,
+portrait too) the game is built at that resolution.
 
 ```bash
 npm install
-npm run example         # opens it with Vite; ?semilla=N in the URL repeats the same battles
-npm run example:check   # plays it in headless Chromium and saves captures (first: npx playwright install chromium)
+npm run example         # opens it with Vite; ?seed=N in the URL repeats the same battles
+npm run example:check   # plays it in headless Chromium at several resolutions and saves captures to example-shots/
+                        # (first: npx playwright install chromium)
 ```
 
 | File | Contents |
 | --- | --- |
-| `datos.ts` | Skills, enemies, items, party members, the level curve, the save, the maps and their events. |
-| `escenas.ts` | The event host, the splash, the title, the battle, the UI scene (with its menu and debug menu) and the map scene. |
-| `arte.ts` | Tiles and characters drawn on a canvas. |
+| `data.ts` | Skills, enemies, items, party members, the level curve, the save, the maps and their events. |
+| `scenes.ts` | The event host, the splash, the title, the battle, the UI scene (with its menu and debug menu) and the map scene. |
+| `art.ts` | Tiles and characters drawn on a canvas. |
 | `main.ts` | The Phaser game with the engine's patches. |
 
 ## Modules
@@ -295,7 +298,7 @@ npm run example:check   # plays it in headless Chromium and saves captures (firs
 | `map/codemap` | Maps written as characters: `parseCodeMap` (no Phaser) and `drawCodeMap`. | partly |
 | `scenes/map`, `scenes/ui`, `scenes/host` | Map scene (`GridMapScene`) and UI scene (`UiScene`) to extend, and the events' `Host` built from them. | yes |
 | `scenes/battle` | Drawn battle scene (`TurnBattleScene`), with its configuration and hooks. | yes |
-| `scenes/splash`, `scenes/title` | Splash screen (`SplashScene`) and engine seal (`madeWith`); title scene (`TitleScene`). | yes |
+| `scenes/splash`, `scenes/title` | Splash screen (`SplashScene`), engine seal (`madeWith`) and large logo (`engineMark`); title scene (`TitleScene`). | yes |
 | `rpg/state`, `rpg/progress` | Base save state (`PartyState`, `RpgState`) and level curve (`createProgression`). | no |
 | `save/slots`, `save/sanitize` | Save slots and validation of what is read. | no |
 | `text/markup`, `text/spanish` | Text codes in colored runs and line wrapping; Spanish opening marks. | no |
@@ -365,7 +368,7 @@ The guide lives in [`docs/`](docs/README.md), one file per topic:
 - [x] Save state, save slots and tile map logic.
 - [x] UI components: dialogue box with choices, lists and menus with a cursor.
 - [x] Base map and UI scenes, a `Host` built from them and a menu-driven battle UI.
-- [x] A playable example (`examples/basico`).
+- [x] A playable example (`examples/basic`), in English and checked at several resolutions.
 - [x] A drawn battle scene: turn order, party cards, command bar, boss bar with phases.
 - [x] Complete menus: items, equipment, formation, shop, slots, options, name, bestiary, travel map, credits.
 - [x] Animated surroundings: weather, water and particles per map.
@@ -373,6 +376,7 @@ The guide lives in [`docs/`](docs/README.md), one file per topic:
 - [x] Texts in Spanish and English.
 - [x] Tools: automatic playthrough, map checks, autotile and music in code.
 - [x] Title scene, debug menu, headless captures and an Electron desktop template.
+- [x] Continuous integration: types, tests and the example played in Chromium on every push.
 - [ ] Publishing on npm.
 
 ## Development
@@ -382,7 +386,7 @@ npm install
 npx tsc --noEmit   # types
 npx vitest run     # tests (battles, events, map, save, UI, menus, title, localization, systems, tools, render)
 npm run example         # the playable example (Vite)
-npm run example:check   # plays it in headless Chromium (Playwright)
+npm run example:check   # plays it in headless Chromium (Playwright), also at other resolutions
 npx tsx tools/logo.ts [--preview=<png>]   # regenerates the logo
 ```
 
@@ -390,12 +394,14 @@ To test changes in a game at the same time, link the engine with `npm link ../te
 game uses bumps `version` in `package.json` and is published with the tag `v<version>`; the game changes that tag in
 its own `package.json`.
 
-Each version records its changes in `CHANGELOG.md`. Documentation is in English; source comments are in Spanish.
+GitHub Actions runs the same checks on every push and pull request (`.github/workflows/ci.yml`). Each version records
+its changes in `CHANGELOG.md`. Documentation is in English; source comments are in Spanish.
 
 ## Logo
 
 A fan with ten folds ("ten fold"), in `src/brand/`: `logo.svg` and 512, 256, 128 and 64 px PNGs. You can show it in
-your game (`tenfold/brand/logo-64.png`), for example on a "made with Tenfold Engine" screen.
+your game (`tenfold/brand/logo-256.png`), for example on a "made with Tenfold Engine" screen: `SplashScene` with
+`style: 'logo'` shows it large with the engine's name below.
 
 ## License
 
