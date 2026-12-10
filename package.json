@@ -1,6 +1,6 @@
 {
   "name": "tenfold",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Tenfold Engine: motor de RPG por turnos en 2D, en TypeScript sobre Phaser 4",
   "license": "MIT",
   "author": "Sebastian Dinator",

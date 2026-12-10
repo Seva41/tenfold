@@ -1,8 +1,12 @@
 // Combate por turnos sin gráficos: rondas con orden por agilidad, escudo y ruptura, ataques cargados, estados, mejoras
 // por capas, fases de jefes, refuerzos, robo, caídos que se levantan solos y banca de reemplazo. Lo dibuja el juego (con
-// Phaser, en su escena de combate) a partir de los eventos (`BEvent`). Los datos (enemigos, habilidades, objetos y
-// fórmulas) llegan por `setBattleCatalog`.
+// Phaser, en su escena de combate) a partir de los eventos (`BEvent`). Los datos (enemigos, habilidades, objetos,
+// estados y fórmulas) llegan en un `BattleCatalog`; los números de balance y los textos, en las reglas (rules.ts).
+import { DEFAULT_RULES, DEFAULT_STATUSES, resolveRules, type BattleRules, type MpGain, type RulesPatch, type StatusDef } from './rules';
 import type { Effect, Element, EnemyAction, EnemyDef, ItemDef, Rank, SkillDef, Stats, StatusId, TargetKind } from './types';
+
+export { DEFAULT_RULES, DEFAULT_STATUSES, DEFAULT_TEXT, defaultShield, resolveRules } from './rules';
+export type { BattleRules, BattleText, MpGain, RulesPatch, StatusDef } from './rules';
 
 /** Lo que el combate necesita de los datos de un juego. */
 export interface BattleCatalog {
@@ -14,14 +18,39 @@ export interface BattleCatalog {
   enemyStats(def: EnemyDef, level: number): Stats;
   enemyExp(def: EnemyDef, level: number): number;
   enemyGold(def: EnemyDef, level: number): number;
+  /** Estados propios del juego, o cambios a los de fábrica (`DEFAULT_STATUSES`). */
+  statuses?: Partial<Record<StatusId, StatusDef>>;
+  /** Cambios a las reglas de fábrica para todos los combates del juego. */
+  rules?: RulesPatch;
 }
 
 let catalog: BattleCatalog | null = null;
-/** Entrega los datos del juego al combate. Se llama una vez, antes del primer combate. */
-export function setBattleCatalog(c: BattleCatalog) { catalog = c; }
+/**
+ * Catálogo por defecto: el que usan los combates y `makeEnemy` cuando no reciben uno propio. Se llama una vez, antes
+ * del primer combate.
+ */
+export function setBattleCatalog(c: BattleCatalog) { catalog = c; ruleCache = null; }
 function cat(): BattleCatalog {
-  if (!catalog) throw new Error('Combate sin datos: falta setBattleCatalog');
+  if (!catalog) throw new Error('Combate sin datos: falta setBattleCatalog (o pasar `catalog` al combate)');
   return catalog;
+}
+let ruleCache: { of: BattleCatalog; rules: BattleRules } | null = null;
+/** Reglas de un catálogo (las de fábrica con sus cambios), guardadas para no rearmarlas en cada enemigo. */
+function rulesOf(c: BattleCatalog): BattleRules {
+  if (ruleCache?.of !== c) ruleCache = { of: c, rules: resolveRules(c.rules) };
+  return ruleCache.rules;
+}
+
+/** Reglas vigentes de un catálogo (por defecto, el de `setBattleCatalog`): las de fábrica con sus cambios. */
+export function battleRules(c?: BattleCatalog): BattleRules { return rulesOf(c ?? cat()); }
+
+/** Definiciones de los estados de un catálogo: las de fábrica con las del juego encima. */
+export function statusDefs(c: BattleCatalog | null = catalog): Record<string, StatusDef> {
+  return c?.statuses ? { ...DEFAULT_STATUSES, ...c.statuses } as Record<string, StatusDef> : DEFAULT_STATUSES;
+}
+/** Nombre de un estado para mostrarlo (del catálogo por defecto si no se da otro). */
+export function statusName(id: StatusId, c: BattleCatalog | null = catalog): string {
+  return statusDefs(c)[id]?.name ?? id;
 }
 
 export type Rng = () => number;
@@ -39,22 +68,14 @@ export function seeded(seed: number): Rng {
 
 export type BuffStat = 'atk' | 'def' | 'mag' | 'res' | 'agi';
 
-/** Veces que se acumula una mejora (o un empeoramiento) de la misma estadística. */
-export const MAX_STACKS = 3;
 /**
- * Peso de cada capa, de la más fuerte a la más débil: la segunda y la tercera suman menos que la primera, para que
- * tres Gritos de guerra (x1.3) den x1.53 y no x2.2. Los empeoramientos se restan igual y nunca bajan de BUFF_FLOOR.
+ * Multiplicador total de las capas de una estadística: las mejoras suman y los empeoramientos restan, cada capa con su
+ * peso (`stackWeight`) y sin bajar de `buffFloor`.
  */
-const STACK_WEIGHT = [1, 0.5, 0.25];
-const BUFF_FLOOR = 0.3;
-/** Capas de una mejora propia que un enemigo se pone antes de dejar de usarla. */
-const ENEMY_STACKS = 2;
-
-/** Multiplicador total de las capas de una estadística: las mejoras suman y los empeoramientos restan. */
-export function stackMult(buffs: { stat: BuffStat; mult: number }[], stat: BuffStat): number {
+export function stackMult(buffs: { stat: BuffStat; mult: number }[], stat: BuffStat, rules: Pick<BattleRules, 'maxStacks' | 'stackWeight' | 'buffFloor'> = DEFAULT_RULES): number {
   const of = (up: boolean) => buffs.filter(b => b.stat === stat && (b.mult >= 1) === up).map(b => Math.abs(b.mult - 1)).sort((a, b) => b - a);
-  const sum = (l: number[]) => l.slice(0, MAX_STACKS).reduce((a, d, i) => a + d * STACK_WEIGHT[i], 0);
-  return Math.max(BUFF_FLOOR, 1 + sum(of(true)) - sum(of(false)));
+  const sum = (l: number[]) => l.slice(0, rules.maxStacks).reduce((a, d, i) => a + d * (rules.stackWeight[i] ?? 0), 0);
+  return Math.max(rules.buffFloor, 1 + sum(of(true)) - sum(of(false)));
 }
 
 export interface Combatant {
@@ -62,7 +83,7 @@ export interface Combatant {
   id: string;
   name: string;
   side: 'party' | 'enemy';
-  /** Poder, en la escala de los enemigos (1 a 35); el del equipo sale de su nivel con `powerOf` y puede tener decimales. */
+  /** Nivel en la escala de los enemigos (la que usan sus estadísticas); puede tener decimales. */
   level: number;
   stats: Stats;
   hp: number;
@@ -76,8 +97,8 @@ export interface Combatant {
   enemy?: EnemyDef;
   robbed?: boolean;
   /**
-   * Jefes: turnos propios en que no se los puede aturdir, tras salir de un aturdimiento (STUN_GUARD). Sin esto, una
-   * habilidad con 85 % de aturdir usada cada turno los dejaba sin actuar casi nunca.
+   * Jefes: turnos propios en que no se les puede poner un estado con `guardAfter`, tras salir de él (`stunGuard`). Sin
+   * esto, una habilidad con 85 % de aturdir usada cada turno los dejaba sin actuar casi nunca.
    */
   stunGuard?: number;
   // ---- Solo enemigos ----
@@ -100,7 +121,7 @@ export interface Combatant {
   /** Llegó como refuerzo: no da experiencia ni oro. */
   summoned?: boolean;
   // ---- Solo el equipo ----
-  /** Ronda en que cayó (se levanta solo después de REVIVE_ROUNDS rondas enteras; ver autoRevive). */
+  /** Ronda en que cayó (se levanta solo después de `reviveRounds` rondas enteras; ver autoRevive). */
   koRound?: number;
 }
 
@@ -132,60 +153,52 @@ export type BEvent =
   | { t: 'swap'; out: Combatant; in: Combatant }
   | { t: 'msg'; text: string };
 
-export const STATUS_NAMES: Record<StatusId, string> = { poison: 'veneno', sleep: 'sueño', mute: 'mudez', stun: 'aturdimiento' };
-
-/** Daño extra que recibe un enemigo roto. */
-export const BROKEN_MULT = 1.5;
-/**
- * Daño que hacen los enemigos respecto de la fórmula común (potencia × (2 × ataque − defensa)). Con la fórmula pura un
- * combate común se llevaba un tercio de la vida del equipo o más, y los jefes solo se ganaban curando todos los turnos
- * y gastando objetos (conviene medirlo con un simulador que juegue muchos combates con semilla).
- */
-export const ENEMY_DAMAGE = 0.7;
-/**
- * Magia que recupera cada integrante, como fracción de su máximo: al defender, al usar el ataque básico y al empezar
- * cada uno de sus turnos (sin esto, quedarse sin magia era común).
- */
-export const MP_GUARD = 0.2;
-export const MP_ATTACK = 0.08;
-export const MP_TURN = 0.03;
-/**
- * Un aliado caído se levanta solo después de pasar REVIVE_ROUNDS rondas enteras en el suelo, con REVIVE_PCT de su vida
- * (perder a alguien no obliga a gastar el turno o un objeto en revivirlo).
- */
-export const REVIVE_ROUNDS = 3;
-export const REVIVE_PCT = 0.25;
-/** Turnos propios de un jefe, tras salir de un aturdimiento, en que no se lo puede volver a aturdir. */
-export const STUN_GUARD = 1;
-/** Las mejoras con esta duración o más son de todo el combate (fases, accesorios, pasivas): sobreviven a una caída. */
-export const LASTING_TURNS = 99;
-/** Enemigos a la vez en el campo (los refuerzos no pasan de aquí). */
-export const MAX_FOES = 5;
-
 export const rankOf = (def?: EnemyDef): Rank | null => (def?.rank ?? (def?.boss ? 'boss' : null));
 
-/** Escudo de un enemigo: el que trae, o uno según su rango y debilidades. */
-export function shieldOf(def: EnemyDef, level: number): number {
-  if (def.shield) return def.shield;
-  const rank = rankOf(def);
-  if (rank === 'mini') return 5;
-  if (rank === 'boss') return 7;
-  if (rank === 'final') return 9;
-  return (level < 8 ? 2 : level < 18 ? 3 : 4) + (def.weak?.length ? 0 : -1);
+/** Escudo de un enemigo: el que trae, o el de las reglas (por defecto, según su rango y debilidades). */
+export function shieldOf(def: EnemyDef, level: number, rules: Pick<BattleRules, 'shieldOf'> = catalog ? rulesOf(catalog) : DEFAULT_RULES): number {
+  return def.shield || rules.shieldOf(def, level);
 }
 
+/** Opciones de `makeEnemy`: catálogo y reglas, si no son los de por defecto. */
+export interface EnemyOpts { catalog?: BattleCatalog; rules?: BattleRules }
+
 /** `floor`: nivel mínimo también para los jefes (por ejemplo, una arena que los sube a la altura del final). */
-export function makeEnemy(id: string, zoneLevel: number, index: number, label = '', floor = 0): Combatant {
-  const def = cat().enemies[id];
+export function makeEnemy(id: string, zoneLevel: number, index: number, label = '', floor = 0, opts: EnemyOpts = {}): Combatant {
+  const c = opts.catalog ?? cat(), rules = opts.rules ?? rulesOf(c);
+  const def = c.enemies[id];
+  if (!def) throw new Error(`Enemigo desconocido: ${id}`);
   const level = def.boss ? Math.max(def.level, floor) : Math.max(1, floor, zoneLevel + def.level);
-  const stats = cat().enemyStats(def, level);
-  const shield = Math.max(1, shieldOf(def, level));
+  const stats = c.enemyStats(def, level);
+  const shield = Math.max(1, shieldOf(def, level, rules));
   return {
     key: `e${index}`, id, name: def.name + label, side: 'enemy', level, stats, hp: stats.hp, mp: 0,
     skills: def.actions.map(a => a.skill), statuses: [], buffs: [], guard: false, taunt: 0, enemy: def,
     shield, shieldMax: shield, brokenUntil: 0, actions: def.actions, actionsPerTurn: def.actionsPerTurn ?? 1,
     weak: def.weak ?? [], resist: def.resist ?? [], phase: 0,
   };
+}
+
+/** Todo lo que arma un combate. Solo `party`, `enemies` y `rng` son obligatorios. */
+export interface BattleSetup {
+  party: Combatant[];
+  enemies: Combatant[];
+  rng: Rng;
+  /** Inventario compartido; el combate descuenta lo que se usa (se modifica en el lugar). */
+  items?: Record<string, number>;
+  canEscape?: boolean;
+  /** Bestiario: elementos conocidos de cada enemigo. Se modifica en el lugar. */
+  known?: Record<string, string[]>;
+  /** Banca de reemplazos (ver `Battle.bench`). */
+  bench?: Combatant[];
+  /** Factor de las estadísticas de los refuerzos (por ejemplo, más débiles con un equipo chico). */
+  sizeFactor?: number;
+  /** Nivel de la zona, para los refuerzos de enemigos comunes. */
+  zoneLevel?: number;
+  /** Datos de este combate; si falta, los de `setBattleCatalog`. */
+  catalog?: BattleCatalog;
+  /** Cambios a las reglas solo para este combate (sobre las del catálogo). */
+  rules?: RulesPatch;
 }
 
 export class Battle {
@@ -207,29 +220,56 @@ export class Battle {
   /** Los que salieron del combate por caer (solo con banca). */
   out: Combatant[] = [];
 
-  constructor(
-    public party: Combatant[],
-    public enemies: Combatant[],
-    private rng: Rng,
-    /** Inventario compartido; el combate descuenta lo que se usa. */
-    public items: Record<string, number> = {},
-    public canEscape = true,
-    /** Bestiario: elementos conocidos de cada enemigo (debilidades y resistencias descubiertas). Se modifica en el lugar. */
-    public known: Record<string, string[]> = {},
-  ) {}
+  party: Combatant[];
+  enemies: Combatant[];
+  /** Inventario compartido; el combate descuenta lo que se usa. */
+  items: Record<string, number>;
+  canEscape: boolean;
+  /** Bestiario: elementos conocidos de cada enemigo (debilidades y resistencias descubiertas). Se modifica en el lugar. */
+  known: Record<string, string[]>;
+  readonly catalog: BattleCatalog;
+  /** Las reglas vigentes: las de fábrica con los cambios del catálogo y del combate. */
+  readonly rules: BattleRules;
+  /** Cómo se comporta cada estado. */
+  readonly statuses: Record<string, StatusDef>;
+  private rng: Rng;
+
+  /**
+   * `new Battle({ party, enemies, rng, ... })`. También acepta la forma de antes, con parámetros en orden:
+   * `new Battle(party, enemies, rng, items?, canEscape?, known?)`.
+   */
+  constructor(setup: BattleSetup);
+  constructor(party: Combatant[], enemies: Combatant[], rng: Rng, items?: Record<string, number>, canEscape?: boolean, known?: Record<string, string[]>);
+  constructor(a: BattleSetup | Combatant[], enemies?: Combatant[], rng?: Rng, items?: Record<string, number>, canEscape?: boolean, known?: Record<string, string[]>) {
+    const s: BattleSetup = Array.isArray(a) ? { party: a, enemies: enemies!, rng: rng!, items, canEscape, known } : a;
+    this.party = s.party;
+    this.enemies = s.enemies;
+    this.rng = s.rng;
+    this.items = s.items ?? {};
+    this.canEscape = s.canEscape ?? true;
+    this.known = s.known ?? {};
+    if (s.bench) this.bench = s.bench;
+    if (s.sizeFactor !== undefined) this.sizeFactor = s.sizeFactor;
+    if (s.zoneLevel !== undefined) this.zoneLevel = s.zoneLevel;
+    this.catalog = s.catalog ?? cat();
+    this.rules = s.rules ? resolveRules(this.catalog.rules, s.rules) : rulesOf(this.catalog);
+    this.statuses = statusDefs(this.catalog);
+  }
 
   alive(c: Combatant) { return c.hp > 0; }
   living(side: 'party' | 'enemy') { return (side === 'party' ? this.party : this.enemies).filter(c => c.hp > 0); }
   has(c: Combatant, id: StatusId) { return c.statuses.some(s => s.id === id); }
+  /** Tiene un estado que no lo deja usar magia (mudez). */
+  silenced(c: Combatant) { return c.statuses.some(s => this.statuses[s.id]?.blocksMagic); }
   /** Ronda en cuyo comienzo se levanta solo un aliado caído (0 si no está caído, o con banca). */
   reviveRound(c: Combatant): number {
     if (this.bench || c.side !== 'party' || c.hp > 0 || c.koRound === undefined) return 0;
-    return c.koRound + REVIVE_ROUNDS + 1;
+    return c.koRound + this.rules.reviveRounds + 1;
   }
   /** Con banca: ronda en cuyo comienzo sale del combate un caído al que nadie revivió (0 si no aplica). */
   leaveRound(c: Combatant): number {
     if (!this.bench || c.side !== 'party' || c.hp > 0 || c.koRound === undefined) return 0;
-    return c.koRound + 2;
+    return c.koRound + this.rules.benchLeave;
   }
 
   /** Con banca: el caído sale y entra en su lugar el primero de la banca (si queda alguien). */
@@ -240,7 +280,7 @@ export class Battle {
     next.key = c.key;
     this.party[i] = next;
     this.out.push(c);
-    return [{ t: 'msg', text: `${c.name} sale del combate. Entra ${next.name}.` }, { t: 'swap', out: c, in: next }];
+    return [{ t: 'msg', text: this.rules.text.swap(c.name, next.name) }, { t: 'swap', out: c, in: next }];
   }
 
   /** Con banca: si cayeron todos los que pelean, entran los de la banca de inmediato. */
@@ -250,7 +290,7 @@ export class Battle {
   }
 
   /**
-   * Al empezar la ronda, los aliados que ya pasaron REVIVE_ROUNDS rondas enteras en el suelo se levantan. En el
+   * Al empezar la ronda, los aliados que ya pasaron `reviveRounds` rondas enteras en el suelo se levantan. En el
    * combate con banca, en cambio, el que lleva una ronda entera caído sale y lo reemplaza el siguiente de la banca.
    */
   autoRevive(): BEvent[] {
@@ -261,9 +301,9 @@ export class Battle {
     }
     for (const c of this.party) {
       if (c.hp > 0 || c.koRound === undefined || this.reviveRound(c) > this.round) continue;
-      c.hp = Math.max(1, Math.round(c.stats.hp * REVIVE_PCT));
+      c.hp = Math.max(1, Math.round(c.stats.hp * this.rules.revivePct));
       c.koRound = undefined;
-      events.push({ t: 'msg', text: `${c.name} se levanta.` }, { t: 'revive', target: c });
+      events.push({ t: 'msg', text: this.rules.text.rises(c.name) }, { t: 'revive', target: c });
     }
     return events;
   }
@@ -285,19 +325,19 @@ export class Battle {
   knows(c: Combatant, el: Element) { return !!this.known[c.id]?.includes(el); }
 
   eff(c: Combatant, stat: BuffStat): number {
-    return c.stats[stat] * stackMult(c.buffs, stat);
+    return c.stats[stat] * stackMult(c.buffs, stat, this.rules);
   }
 
   /** Capas de mejora (up) o de empeoramiento de una estadística. */
   stacks(c: Combatant, stat: BuffStat, up: boolean) { return c.buffs.filter(b => b.stat === stat && (b.mult >= 1) === up).length; }
 
   /**
-   * Agrega una capa de mejora o empeoramiento. Hasta MAX_STACKS por estadística y dirección; con el tope, la nueva
+   * Agrega una capa de mejora o empeoramiento. Hasta `maxStacks` por estadística y dirección; con el tope, la nueva
    * reemplaza a la que menos turnos le queda (o a la más débil, si dura lo mismo).
    */
   addBuff(target: Combatant, stat: BuffStat, mult: number, turns: number, events: BEvent[]) {
     const up = mult >= 1, same = target.buffs.filter(b => b.stat === stat && (b.mult >= 1) === up);
-    if (same.length >= MAX_STACKS) {
+    if (same.length >= this.rules.maxStacks) {
       const old = [...same].sort((a, b) => a.turns - b.turns || Math.abs(a.mult - 1) - Math.abs(b.mult - 1))[0];
       target.buffs = target.buffs.filter(b => b !== old);
     }
@@ -319,7 +359,7 @@ export class Battle {
 
   /** Orden de actuación de la ronda, por agilidad con un poco de azar. */
   order(): Combatant[] {
-    const roll = () => 0.85 + this.rng() * 0.3;
+    const [j0, j1] = this.rules.orderJitter, roll = () => j0 + this.rng() * j1;
     const live = [...this.party, ...this.enemies].filter(c => c.hp > 0);
     const jitter = new Map(live.map(c => [c, this.nextJitter.get(c) ?? roll()]));
     this.nextJitter = new Map([...this.party, ...this.enemies, ...(this.bench ?? [])].map(c => [c, roll()]));
@@ -345,7 +385,7 @@ export class Battle {
 
   canUse(c: Combatant, skill: SkillDef): boolean {
     if (c.mp < skill.mp) return false;
-    if (skill.magic && this.has(c, 'mute')) return false;
+    if (skill.magic && this.silenced(c)) return false;
     if (skill.itemCost && !(this.items[skill.itemCost] > 0)) return false;
     return true;
   }
@@ -355,27 +395,30 @@ export class Battle {
     const events: BEvent[] = [];
     c.guard = false;
     // Cada turno se recupera un poco de magia, sin aviso (solo se mueve la barra).
-    if (c.hp > 0) this.regainMp(c, MP_TURN, 1);
-    if (this.isBroken(c)) { events.push({ t: 'msg', text: `${c.name} sigue sin guardia.` }); return { events, canAct: false }; }
+    if (c.hp > 0) this.regainMp(c, this.rules.mpTurn);
+    if (this.isBroken(c)) { events.push({ t: 'msg', text: this.rules.text.stillBroken(c.name) }); return { events, canAct: false }; }
     events.push(...this.recoverGuard(c));
-    if (this.has(c, 'stun')) { events.push({ t: 'msg', text: `${c.name} está aturdido.` }); return { events, canAct: false }; }
-    if (this.has(c, 'sleep')) { events.push({ t: 'msg', text: `${c.name} duerme.` }); return { events, canAct: false }; }
+    // Un estado que hace perder el turno (aturdimiento, sueño...): se muestra el primero en el orden de las definiciones.
+    for (const [id, def] of Object.entries(this.statuses)) {
+      if (def.skip && this.has(c, id as StatusId)) { events.push({ t: 'msg', text: def.skip(c.name) }); return { events, canAct: false }; }
+    }
     return { events, canAct: true };
   }
 
   /** Efectos de fin de turno: veneno y duración de estados y mejoras. */
   endTurn(c: Combatant): BEvent[] {
     const events: BEvent[] = [];
-    if (c.hp > 0 && this.has(c, 'poison')) {
-      const n = Math.max(1, Math.round(c.stats.hp * (c.enemy?.boss ? 0.02 : 0.06)));
-      // El veneno no despierta: si no, dormir y envenenar a la vez (Esporas) dejaba dormido un solo turno.
+    for (const [id, def] of Object.entries(this.statuses)) {
+      if (!def.dot || c.hp <= 0 || !this.has(c, id as StatusId)) continue;
+      const n = Math.max(1, Math.round(c.stats.hp * (c.enemy?.boss ? def.dot.bossPct ?? def.dot.pct : def.dot.pct)));
+      // El daño de un estado no despierta: si no, dormir y envenenar a la vez dejaba dormido un solo turno.
       this.damage(c, n, events, false, false, false, undefined, undefined, false);
     }
     for (const s of c.statuses) s.turns--;
     if (c.stunGuard) c.stunGuard--;
     for (const s of c.statuses.filter(s => s.turns <= 0)) {
       events.push({ t: 'status', target: c, id: s.id, on: false });
-      if (s.id === 'stun' && c.enemy?.boss) c.stunGuard = STUN_GUARD;
+      if (this.statuses[s.id]?.guardAfter && c.enemy?.boss) c.stunGuard = this.rules.stunGuard;
     }
     c.statuses = c.statuses.filter(s => s.turns > 0);
     for (const b of c.buffs) b.turns--;
@@ -389,13 +432,16 @@ export class Battle {
     if (target.hp <= 0) return;
     target.hp = Math.max(0, target.hp - n);
     events.push({ t: 'dmg', target, n, crit, weak, resist, el, source, broken: this.isBroken(target) });
-    if (wake && this.has(target, 'sleep')) {
-      target.statuses = target.statuses.filter(s => s.id !== 'sleep');
-      events.push({ t: 'status', target, id: 'sleep', on: false });
+    if (wake) {
+      const woken = target.statuses.filter(s => this.statuses[s.id]?.wakesOnHit);
+      if (woken.length) {
+        target.statuses = target.statuses.filter(s => !woken.includes(s));
+        for (const s of woken) events.push({ t: 'status', target, id: s.id, on: false });
+      }
     }
     if (target.hp <= 0) {
       // Las mejoras de todo el combate (fases, accesorios, pasivas) no se pierden al caer.
-      target.statuses = []; target.buffs = target.buffs.filter(b => b.turns >= LASTING_TURNS); target.taunt = 0; target.charging = undefined; target.stunGuard = 0;
+      target.statuses = []; target.buffs = target.buffs.filter(b => b.turns >= this.rules.lastingTurns); target.taunt = 0; target.charging = undefined; target.stunGuard = 0;
       if (target.side === 'party') target.koRound = this.round;
       events.push({ t: 'ko', target });
     }
@@ -460,14 +506,15 @@ export class Battle {
           const a = this.eff(actor, fx.stat);
           const d = fx.pierce ? 0 : this.eff(t, fx.stat === 'atk' ? 'def' : 'res');
           const weak = !!t.weak?.includes(el), resist = !!t.resist?.includes(el);
-          const crit = this.rng() < 0.05 + (fx.critBonus ?? 0);
-          let n = fx.power * Math.max(1, a * 2 - d) * (0.9 + this.rng() * 0.2);
-          if (crit) n *= 1.5;
-          if (weak) n *= 1.5;
-          if (resist) n *= 0.5;
-          if (t.guard) n *= 0.5;
-          if (this.isBroken(t)) n *= BROKEN_MULT;
-          if (actor.side === 'enemy') n *= ENEMY_DAMAGE;
+          const r = this.rules;
+          const crit = this.rng() < r.critChance + (fx.critBonus ?? 0);
+          let n = r.damageBase(fx.power, a, d) * (r.damageRoll[0] + this.rng() * r.damageRoll[1]);
+          if (crit) n *= r.critMult;
+          if (weak) n *= r.weakMult;
+          if (resist) n *= r.resistMult;
+          if (t.guard) n *= r.guardMult;
+          if (this.isBroken(t)) n *= r.brokenMult;
+          if (actor.side === 'enemy') n *= r.enemyDamage;
           const dealt = Math.max(1, Math.round(n));
           this.damage(t, dealt, events, crit, weak, resist, el, actor);
           if (weak || resist) this.reveal(t, el, events);
@@ -494,13 +541,14 @@ export class Battle {
       }
       case 'status': {
         if (target.hp <= 0 || target.enemy?.immune?.includes(fx.id)) return;
-        if (fx.id === 'stun' && target.stunGuard) { events.push({ t: 'msg', text: `${target.name} no se deja aturdir otra vez tan pronto.` }); return; }
+        const def = this.statuses[fx.id];
+        if (def?.guardAfter && target.stunGuard) { events.push({ t: 'msg', text: this.rules.text.statusGuarded(target.name) }); return; }
         if (this.rng() >= fx.chance) return;
         const cur = target.statuses.find(s => s.id === fx.id);
         if (cur) cur.turns = Math.max(cur.turns, fx.turns); else target.statuses.push({ id: fx.id, turns: fx.turns });
         events.push({ t: 'status', target, id: fx.id, on: true });
         // Aturdir o dormir a quien carga un ataque lo interrumpe.
-        if ((fx.id === 'stun' || fx.id === 'sleep') && target.charging) { target.charging = undefined; events.push({ t: 'cancel', who: target }); }
+        if (def?.interrupts && target.charging) { target.charging = undefined; events.push({ t: 'cancel', who: target }); }
         break;
       }
       case 'buff': {
@@ -521,15 +569,15 @@ export class Battle {
         events.push({ t: 'revive', target });
         break;
       }
-      case 'taunt': target.taunt = fx.turns; events.push({ t: 'msg', text: `${target.name} llama la atención de los enemigos.` }); break;
+      case 'taunt': target.taunt = fx.turns; events.push({ t: 'msg', text: this.rules.text.taunt(target.name) }); break;
       case 'steal': {
         const drop = target.enemy?.drop;
-        if (!drop || target.robbed) { events.push({ t: 'msg', text: 'No tiene nada que robar.' }); break; }
-        if (this.rng() < 0.6) {
+        if (!drop || target.robbed) { events.push({ t: 'msg', text: this.rules.text.nothingToSteal }); break; }
+        if (this.rng() < this.rules.stealChance) {
           target.robbed = true;
           this.loot.push(drop.item);
-          events.push({ t: 'msg', text: `¡Robó ${cat().item(drop.item).name}!` });
-        } else events.push({ t: 'msg', text: 'No logró robar nada.' });
+          events.push({ t: 'msg', text: this.rules.text.stole(this.catalog.item(drop.item).name) });
+        } else events.push({ t: 'msg', text: this.rules.text.stealFailed });
         break;
       }
       case 'hurt': {
@@ -542,7 +590,7 @@ export class Battle {
         if (target.side !== 'enemy') return;
         const els = [...(target.weak ?? []), ...(target.resist ?? [])].filter(el => !this.knows(target, el));
         for (const el of els) this.reveal(target, el, events);
-        if (!els.length) events.push({ t: 'msg', text: (target.weak?.length || target.resist?.length) ? 'Ya conoces todos sus puntos débiles.' : `${target.name} no tiene puntos débiles ni resistencias.` });
+        if (!els.length) events.push({ t: 'msg', text: (target.weak?.length || target.resist?.length) ? this.rules.text.scanKnown : this.rules.text.scanNone(target.name) });
         break;
       }
       case 'summon': this.summon(actor, fx.ids, events); break;
@@ -550,8 +598,8 @@ export class Battle {
         if (target.hp <= 0) return;
         const final = target.enemy?.rank === 'final';
         const n = final ? Math.max(1, Math.round(target.stats.hp * fx.finalPct)) : target.hp;
-        this.damage(target, n, events, false, false, false, 'dark', actor);
-        if (final) events.push({ t: 'msg', text: `${target.name} no se deja derrotar así nomás, pero lo sintió.` });
+        this.damage(target, n, events, false, false, false, this.rules.killElement, actor);
+        if (final) events.push({ t: 'msg', text: this.rules.text.killFinal(target.name) });
         break;
       }
     }
@@ -561,9 +609,9 @@ export class Battle {
   summon(owner: Combatant, ids: string[], events: BEvent[]) {
     const added: Combatant[] = [];
     for (const id of ids) {
-      if (this.living('enemy').length + added.length >= MAX_FOES || !cat().enemies[id]) continue;
+      if (this.living('enemy').length + added.length >= this.rules.maxFoes || !this.catalog.enemies[id]) continue;
       const base = owner.enemy?.boss ? Math.max(this.zoneLevel, owner.level - 3) : this.zoneLevel;
-      const c = makeEnemy(id, base, this.enemies.length + added.length);
+      const c = makeEnemy(id, base, this.enemies.length + added.length, '', 0, { catalog: this.catalog, rules: this.rules });
       c.key = `e${this.enemies.length + added.length}`;
       const same = this.enemies.filter(e => e.id === id).length + added.filter(e => e.id === id).length;
       if (same) c.name += ` ${'ABCDEFGH'[same]}`;
@@ -574,7 +622,7 @@ export class Battle {
       added.push(c);
     }
     this.enemies.push(...added);
-    events.push(added.length ? { t: 'summon', who: owner, added } : { t: 'msg', text: 'Nadie acude al llamado.' });
+    events.push(added.length ? { t: 'summon', who: owner, added } : { t: 'msg', text: this.rules.text.noSummon });
   }
 
   /** Fases de los jefes: al bajar de cierta vida cambian de comportamiento. */
@@ -590,7 +638,7 @@ export class Battle {
         if (p.actionsPerTurn) c.actionsPerTurn = p.actionsPerTurn;
         if (p.weak) c.weak = p.weak;
         if (p.resist) c.resist = p.resist;
-        for (const b of p.buffs ?? []) this.addBuff(c, b.stat, b.mult, 99, events);
+        for (const b of p.buffs ?? []) this.addBuff(c, b.stat, b.mult, this.rules.lastingTurns, events);
         if (p.shield) c.shieldMax = p.shield;
         if (!this.isBroken(c)) c.shield = c.shieldMax;
         if (p.summon) this.summon(c, p.summon, events);
@@ -611,14 +659,14 @@ export class Battle {
       actor.guard = true;
       events.push({ t: 'guard', who: actor });
       // Defenderse también es tomar aire: recupera magia.
-      this.regainMp(actor, MP_GUARD, 3, events);
+      this.regainMp(actor, this.rules.mpGuard, events);
       return events;
     }
     if (action.kind === 'escape') return events;
     let name: string, target: TargetKind, effects: Effect[], skill: SkillDef | undefined;
     let msg: string | undefined, perTarget: ((t: Combatant) => Effect[]) | undefined, selfFx: Effect[] = [];
     if (action.kind === 'item') {
-      const def = cat().item(action.item);
+      const def = this.catalog.item(action.item);
       if (!(this.items[action.item] > 0) || !def.effects || !def.target) return events;
       this.items[action.item]--;
       if (!this.items[action.item]) delete this.items[action.item];
@@ -628,7 +676,7 @@ export class Battle {
       if (sp?.who === 'user' && sp.ids.includes(actor.id)) { effects = sp.effects; msg = sp.msg ?? msg; selfFx = sp.self ?? []; }
       if (sp?.who === 'target') perTarget = t => (sp.ids.includes(t.id) ? sp.effects : effects);
     } else {
-      skill = cat().skills[action.skill];
+      skill = this.catalog.skills[action.skill];
       if (!this.canUse(actor, skill)) return this.perform(actor, { kind: 'skill', skill: 'attack', target: action.target });
       actor.mp -= skill.mp;
       if (skill.itemCost) { this.items[skill.itemCost]--; if (!this.items[skill.itemCost]) delete this.items[skill.itemCost]; }
@@ -641,7 +689,7 @@ export class Battle {
     if (msg) events.push({ t: 'msg', text: msg });
     if (perTarget) {
       // Cada objetivo recibe su versión del objeto (y su mensaje, si es el especial).
-      const sp = cat().item((action as { item: string }).item).special!;
+      const sp = this.catalog.item((action as { item: string }).item).special!;
       for (const t of targets) {
         const own = perTarget(t);
         if (own !== effects && sp.msg) events.push({ t: 'msg', text: sp.msg });
@@ -654,15 +702,15 @@ export class Battle {
     }
     for (const fx of selfFx) this.applyEffect(actor, actor, fx, skill, events);
     // El ataque básico también deja recuperar algo de magia (menos que defender).
-    if (action.kind === 'skill' && skill?.id === 'attack' && actor.hp > 0) this.regainMp(actor, MP_ATTACK, 1, events);
+    if (action.kind === 'skill' && skill?.id === 'attack' && actor.hp > 0) this.regainMp(actor, this.rules.mpAttack, events);
     this.phaseCheck(events);
     return events;
   }
 
   /** Magia que recupera un integrante del equipo: una fracción de su máximo, con un mínimo. */
-  private regainMp(c: Combatant, frac: number, min: number, events?: BEvent[]) {
+  private regainMp(c: Combatant, gain: MpGain, events?: BEvent[]) {
     if (c.side !== 'party' || c.mp >= c.stats.mp) return;
-    const n = Math.min(c.stats.mp - c.mp, Math.max(min, Math.round(c.stats.mp * frac)));
+    const n = Math.min(c.stats.mp - c.mp, Math.max(gain.min, Math.round(c.stats.mp * gain.frac)));
     c.mp += n;
     events?.push({ t: 'mp', target: c, n });
   }
@@ -672,30 +720,30 @@ export class Battle {
     const actions = c.actions ?? c.enemy!.actions;
     const foes = this.living('party');
     const options = actions.filter(a => {
-      const s = cat().skills[a.skill];
+      const s = this.catalog.skills[a.skill];
       if (!s) return false;
       if (a.hpBelow !== undefined && c.hp / c.stats.hp > a.hpBelow) return false;
-      if (s.magic && this.has(c, 'mute')) return false;
-      // Acumula sus mejoras hasta ENEMY_STACKS capas (el jugador puede llegar a MAX_STACKS) y no llama refuerzos sin sitio.
-      if (s.target === 'self' && s.effects.every(fx => fx.e === 'buff') && s.effects.every(fx => fx.e === 'buff' && this.stacks(c, fx.stat, fx.mult >= 1) >= ENEMY_STACKS)) return false;
-      if (s.effects.some(fx => fx.e === 'summon') && this.living('enemy').length >= MAX_FOES - 1) return false;
-      if (s.effects.some(fx => fx.e === 'heal') && s.target === 'self' && c.hp / c.stats.hp > 0.75) return false;
+      if (s.magic && this.silenced(c)) return false;
+      // Acumula sus mejoras hasta `enemyStacks` capas (el jugador puede llegar a `maxStacks`) y no llama refuerzos sin sitio.
+      if (s.target === 'self' && s.effects.every(fx => fx.e === 'buff') && s.effects.every(fx => fx.e === 'buff' && this.stacks(c, fx.stat, fx.mult >= 1) >= this.rules.enemyStacks)) return false;
+      if (s.effects.some(fx => fx.e === 'summon') && this.living('enemy').length >= this.rules.maxFoes - 1) return false;
+      if (s.effects.some(fx => fx.e === 'heal') && s.target === 'self' && c.hp / c.stats.hp > this.rules.healBelow) return false;
       // Curar a un compañero solo si alguno lo necesita (la Savia de los brotes se gastaba en aliados llenos).
-      if (s.effects.some(fx => fx.e === 'heal') && s.target === 'ally' && this.living('enemy').every(e => e.hp / e.stats.hp > 0.75)) return false;
+      if (s.effects.some(fx => fx.e === 'heal') && s.target === 'ally' && this.living('enemy').every(e => e.hp / e.stats.hp > this.rules.healBelow)) return false;
       return true;
     });
     if (!options.length) return { kind: 'skill', skill: 'attack' };
     let r = this.rng() * options.reduce((a, o) => a + o.weight, 0);
     let pick = options[0];
     for (const o of options) { r -= o.weight; if (r <= 0) { pick = o; break; } }
-    const skill = cat().skills[pick.skill];
+    const skill = this.catalog.skills[pick.skill];
     let target: Combatant | undefined;
     if (skill.target === 'enemy' && foes.length) {
       const status = skill.effects.find(fx => fx.e === 'status');
       const pool = status && status.e === 'status' ? foes.filter(f => !this.has(f, status.id)) : foes;
       const list = pool.length ? pool : foes;
       // Los jefes a veces van por el más débil.
-      if (c.enemy?.boss && this.rng() < 0.35) target = [...list].sort((a, b) => a.hp / a.stats.hp - b.hp / b.stats.hp)[0];
+      if (c.enemy?.boss && this.rng() < this.rules.bossFocusWeakest) target = [...list].sort((a, b) => a.hp / a.stats.hp - b.hp / b.stats.hp)[0];
       else target = this.pick(list);
     } else if (skill.target === 'ally') {
       target = [...this.living('enemy')].sort((a, b) => a.hp / a.stats.hp - b.hp / b.stats.hp)[0];
@@ -706,7 +754,8 @@ export class Battle {
   tryEscape(): boolean {
     if (!this.canEscape) return false;
     const avg = (l: Combatant[]) => l.reduce((a, c) => a + this.eff(c, 'agi'), 0) / Math.max(1, l.length);
-    return this.rng() < (avg(this.living('party')) >= avg(this.living('enemy')) ? 0.8 : 0.5);
+    const ch = this.rules.escapeChance;
+    return this.rng() < (avg(this.living('party')) >= avg(this.living('enemy')) ? ch.faster : ch.slower);
   }
 
   /** Recompensas por los enemigos derrotados (los refuerzos no dan nada). */
@@ -715,8 +764,8 @@ export class Battle {
     const drops = [...this.loot];
     for (const e of this.enemies) {
       if (e.hp > 0 || !e.enemy || e.summoned) continue;
-      exp += cat().enemyExp(e.enemy, e.level);
-      gold += cat().enemyGold(e.enemy, e.level);
+      exp += this.catalog.enemyExp(e.enemy, e.level);
+      gold += this.catalog.enemyGold(e.enemy, e.level);
       if (e.enemy.drop && !e.robbed && this.rng() < e.enemy.drop.chance) drops.push(e.enemy.drop.item);
     }
     return { exp, gold, drops };
@@ -734,11 +783,9 @@ export interface BattleIO {
   turn?(c: Combatant, battle: Battle): Promise<void>;
 }
 
-const MAX_ROUNDS = 200;
-
 /** Bucle completo de un combate. */
 export async function runBattle(b: Battle, io: BattleIO): Promise<'win' | 'lose' | 'escape'> {
-  for (b.round = 1; b.round <= MAX_ROUNDS; b.round++) {
+  for (b.round = 1; b.round <= b.rules.maxRounds; b.round++) {
     // Quien se levanta al empezar la ronda ya actúa en ella (entra en el orden de turnos).
     const up = [...b.recoverGuards(), ...b.autoRevive()];
     b.queue = b.order();
@@ -762,19 +809,20 @@ export async function runBattle(b: Battle, io: BattleIO): Promise<'win' | 'lose'
         }
         const action = c.side === 'party' ? await io.choose(c, b) : b.enemyAction(c);
         if (action.kind === 'escape') {
-          if (b.tryEscape()) { await io.show([{ t: 'msg', text: b.party.length > 1 ? 'El equipo escapó.' : `${c.name} escapó.` }], b); return 'escape'; }
-          await io.show([{ t: 'msg', text: 'No se pudo escapar.' }], b);
+          if (b.tryEscape()) { await io.show([{ t: 'msg', text: b.rules.text.escaped(c.name, b.party.length <= 1) }], b); return 'escape'; }
+          await io.show([{ t: 'msg', text: b.rules.text.escapeFailed }], b);
           continue;
         }
         // Habilidades del equipo que se cargan (SkillDef.charge): se anuncian ahora y salen en su próximo turno.
-        if (c.side === 'party' && action.kind === 'skill' && cat().skills[action.skill].charge && b.canUse(c, cat().skills[action.skill])) {
+        const skills = b.catalog.skills;
+        if (c.side === 'party' && action.kind === 'skill' && skills[action.skill].charge && b.canUse(c, skills[action.skill])) {
           c.charging = action.skill; c.chargeTarget = action.target;
-          await io.show([{ t: 'charge', who: c, name: cat().skills[action.skill].name }], b);
+          await io.show([{ t: 'charge', who: c, name: skills[action.skill].name }], b);
           break;
         }
         if ('charge' in action && action.charge && action.kind === 'skill') {
           c.charging = action.skill;
-          await io.show([{ t: 'charge', who: c, name: cat().skills[action.skill].name }], b);
+          await io.show([{ t: 'charge', who: c, name: skills[action.skill].name }], b);
           break;
         }
         const events = b.perform(c, action);

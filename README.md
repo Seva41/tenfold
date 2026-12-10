@@ -6,12 +6,13 @@
 
 <p align="center">
   <strong>Motor de RPG por turnos en 2D, en TypeScript sobre Phaser 4.</strong><br>
-  Combate con escudos y rupturas, eventos guionados, texto con botones dibujados, música por zonas y soporte de mando.
+  Combate con escudos y rupturas, mapas por casillas, eventos guionados, partidas y progreso, texto con botones
+  dibujados, música por zonas y soporte de mando.
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-2f6feb"></a>
-  <img alt="Versión 0.2.0" src="https://img.shields.io/badge/versi%C3%B3n-0.2.0-e8803a">
+  <img alt="Versión 0.3.0" src="https://img.shields.io/badge/versi%C3%B3n-0.3.0-e8803a">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-estricto-3178c6?logo=typescript&logoColor=white">
   <img alt="Phaser 4" src="https://img.shields.io/badge/Phaser-4.2-8a2be2">
 </p>
@@ -27,8 +28,8 @@
 
 ---
 
-Tenfold reúne lo que un RPG por turnos necesita y que no cambia de un juego a otro: el combate, el intérprete de eventos,
-el texto, el sonido, los ajustes y los controles. Tu juego pone los datos (enemigos, habilidades, mapas, historia) y las
+Tenfold reúne lo que un RPG por turnos necesita y que no cambia de un juego a otro: el combate, el mapa por casillas, el
+intérprete de eventos, la partida y el progreso del grupo, el texto, el sonido, los ajustes y los controles. Tu juego pone los datos (enemigos, habilidades, mapas, historia) y las
 escenas, y se los entrega al motor por configuración. El motor nunca importa nada de tu juego.
 
 Se distribuye como código TypeScript sin compilar. El bundler de tu proyecto (Vite, por ejemplo) lo compila junto con el
@@ -36,7 +37,8 @@ resto, así que puedes leerlo, depurarlo y seguirlo paso a paso como si fuera tu
 
 > [!NOTE]
 > Tenfold está en desarrollo activo (0.x): entre versiones menores puede haber cambios incompatibles. Fija siempre una
-> etiqueta al instalarlo. Los textos que trae el motor (estados de combate, signos de apertura) están en español.
+> etiqueta al instalarlo. Los textos que trae el motor (mensajes y estados del combate, signos de apertura) están en español; los del combate
+> se cambian con las reglas (`rules.text`).
 
 ## Características
 
@@ -48,13 +50,32 @@ resto, así que puedes leerlo, depurarlo y seguirlo paso a paso como si fuera tu
 - Estados (veneno, sueño, mudez, aturdimiento), mejoras que se acumulan por capas, provocación y robo.
 - Aliados caídos que se levantan solos, o una banca de reemplazos para combates seguidos.
 - Bestiario de debilidades y resistencias descubiertas.
+- Cada número de balance y cada texto se cambian por juego o por combate; elementos y estados propios del juego.
 - Determinista con semilla: el mismo combate con la misma semilla da siempre lo mismo, así que puedes simular miles
   de peleas para equilibrar tu juego.
 
 **Eventos** · `events/`
-- Un lenguaje de eventos en datos: páginas con condiciones, diálogos, elecciones, ramas, interruptores, variables,
-  objetos, oro, cambios de equipo, transferencias, rutas, combates, tiendas, tutoriales y más.
-- Comandos propios de tu juego, tipados, sin tocar el motor.
+- Un lenguaje de eventos en datos: páginas con condiciones, diálogos, elecciones, ramas, bucles, interruptores,
+  variables, objetos, oro, cambios de equipo, transferencias, rutas, combates, tiendas, tutoriales y más.
+- Condiciones compuestas (todas, alguna, ninguna) sobre interruptores, variables, oro, objetos y el equipo.
+- Comandos propios de tu juego, tipados, con un manejador por comando y sin tocar el motor.
+
+**Mapa por casillas** · `map/`, `input/actions`
+- Colisión por lados de casilla, eventos que bloquean o se atraviesan, páginas que cambian solas con la partida.
+- Qué evento se activa: al apretar el botón (también por encima de un mostrador), al chocarlo, al pisarlo,
+  automáticos y en paralelo.
+- Bloques empujables, losas que se aprietan con ellos, suelo de hielo que desliza hasta chocar, personajes que
+  pasean.
+- Contador de encuentros al azar por región.
+- Personajes por casillas en Phaser: sombra, profundidad por fila y un paso que encadena el siguiente sin saltos.
+- Acciones del teclado (y del mando) con una cola de toques que no pierde los rápidos ni cuenta la repetición.
+
+**Partida y progreso** · `save/`, `rpg/`
+- Estado base con interruptores, variables, oro, objetos y equipo activo y de reserva, listo para los eventos.
+- Niveles, experiencia, estadísticas con el equipo puesto y habilidades por nivel, con tu propia curva.
+- Armar el equipo para un combate, guardar cómo terminó y repartir la experiencia, el oro y el botín.
+- Ranuras de guardado con autoguardado, aviso de avance sin guardar y lectura en caché.
+- Revisión de los datos guardados: una partida rota o manipulada no rompe el juego.
 
 **Texto** · `text/`, `render/`
 - Códigos de texto al estilo RPG Maker (`\C[n]` para el color, `\N[1]` para el protagonista, `\G` para la moneda),
@@ -87,7 +108,7 @@ Necesitas **Phaser 4** y un bundler que compile TypeScript (Vite lo hace sin con
 ```json
 "devDependencies": {
   "phaser": "^4.2.1",
-  "tenfold": "github:Seva41/tenfold#v0.2.0"
+  "tenfold": "github:Seva41/tenfold#v0.3.0"
 }
 ```
 
@@ -124,8 +145,8 @@ import { Battle, makeEnemy, runBattle, seeded, setBattleCatalog, type BattleIO }
 
 setBattleCatalog({ enemies, skills, item: id => items[id], enemyStats, enemyExp, enemyGold });
 
-const enemigos = [makeEnemy('slime', 3, 0, 'A'), makeEnemy('slime', 3, 1, 'B')];
-const combate = new Battle(equipo, enemigos, seeded(42), inventario);
+const enemigos = [makeEnemy('slime', 3, 0, ' A'), makeEnemy('slime', 3, 1, ' B')];
+const combate = new Battle({ party: equipo, enemies: enemigos, rng: seeded(42), items: inventario });
 
 const io: BattleIO = {
   choose: async (actor, b) => ({ kind: 'skill', skill: 'attack', target: b.living('enemy')[0] }),
@@ -157,11 +178,17 @@ if (pagina) await run(pagina.cmds, { state: estado, host, map: mapa, event: even
 | Ruta | Qué hay | Usa Phaser |
 | --- | --- | :---: |
 | `battle/battle`, `battle/types` | El combate completo y los tipos de sus datos: estadísticas, elementos, efectos, habilidades, enemigos, objetos, integrantes. | no |
+| `battle/rules` | Reglas y textos del combate de fábrica (`DEFAULT_RULES`, `DEFAULT_STATUSES`). | no |
 | `events/dsl`, `events/interp`, `events/worldmap` | Lenguaje de eventos, intérprete y ubicación de cada mapa en el mapa mundi. | no |
+| `map/grid`, `map/world` | Direcciones y colisión por lados; el mapa vivo (eventos, paso, disparadores, bloques, hielo, encuentros). | no |
+| `map/actor`, `map/effects` | Personaje por casillas con sombra y profundidad, el paso animado; fundidos y cámara. | sí |
+| `rpg/state`, `rpg/progress` | Estado de partida base (`PartyState`, `RpgState`) y curva de niveles (`createProgression`). | no |
+| `save/slots`, `save/sanitize` | Ranuras de guardado y revisión de datos leídos. | no |
 | `text/markup`, `text/spanish` | Códigos de texto en tramos con color y corte en líneas; signos ¡ y ¿. | no |
 | `audio/sound` | Música por zonas y efectos con Web Audio. | no |
 | `platform/settings`, `platform/fullscreen` | Ajustes en `localStorage`; pantalla completa en el navegador y en Electron. | no |
 | `input/gamepad`, `input/pointer` | Mando como teclas sintéticas; puntero que se esconde. | no |
+| `input/actions` | Acciones con sus teclas y cola de toques. | sí |
 | `render/richtext`, `render/glyphs` | Texto con color y botones dibujados. | sí |
 | `render/graphics`, `render/arcs`, `render/textmetrics` | Parches de Phaser: arcos, altura de textos, píxeles enteros con zoom. | sí |
 | `render/framerate`, `render/fps` | Tope de fps y contador. | sí |
@@ -175,16 +202,41 @@ con un bot, sin navegador.
 <details>
 <summary><strong>Combate</strong></summary>
 
-- `setBattleCatalog({ enemies, skills, item, enemyStats, enemyExp, enemyGold })` se llama una vez, antes del primer
-  combate. `skills` tiene que traer `attack`, el ataque básico.
-- `new Battle(equipo, enemigos, rng, inventario?, puedeHuir?, bestiario?)` arma un combate. Los integrantes los arma tu
-  juego como `Combatant`; los enemigos, `makeEnemy(id, nivelDeZona, índice, etiqueta?)`.
+- `setBattleCatalog({ enemies, skills, item, enemyStats, enemyExp, enemyGold, statuses?, rules? })` fija el catálogo
+  por defecto, una vez, antes del primer combate. `skills` tiene que traer `attack`, el ataque básico. Un combate
+  también puede traer su propio catálogo (`catalog`), por ejemplo en las pruebas.
+- `new Battle({ party, enemies, rng, items?, canEscape?, known?, bench?, sizeFactor?, zoneLevel?, catalog?, rules? })`
+  arma un combate (también acepta la forma de antes, con parámetros en orden). Los integrantes los arma tu juego como
+  `Combatant`; los enemigos, `makeEnemy(id, nivelDeZona, índice, etiqueta?, nivelMínimo?)`.
 - `runBattle(combate, io)` lo juega entero. `io.choose` pide la acción de un integrante, `io.show` recibe los eventos
   (`BEvent`) para dibujarlos, y `io.round` e `io.turn` (opcionales) avisan cada ronda y cada turno.
-- Con `combate.bench` (una lista de reemplazos), los caídos no se levantan solos: salen y entra el primero de la banca.
-- `combate.known` es el bestiario. Se modifica en el lugar, así que puedes guardarlo con la partida.
-- Los números de balance (daño de los enemigos, magia que se recupera, rondas para levantarse) son constantes
-  exportadas del módulo.
+- Con `bench` (una lista de reemplazos), los caídos no se levantan solos: salen y entra el primero de la banca.
+- `known` es el bestiario. Se modifica en el lugar, así que puedes guardarlo con la partida.
+
+**Reglas.** Cada número de balance (daño de los enemigos, crítico, debilidad, magia que se recupera, rondas para
+levantarse, probabilidad de robar o de huir, capas de mejoras, escudo por rango…) y cada texto que el combate escribe
+está en `DEFAULT_RULES` (`tenfold/battle/rules`). Cambia los que quieras en el catálogo (`rules`, para todos los
+combates) o en un combate (`rules`, solo ese); lo que no cambies queda igual. `combate.rules` y `battleRules()` dan las
+vigentes. La fórmula del daño (`damageBase`) y el escudo por defecto (`shieldOf`) también son reglas.
+
+```ts
+setBattleCatalog({ ...datos, rules: { critChance: 0.1, enemyDamage: 0.8, text: { escapeFailed: 'Cannot escape!' } } });
+```
+
+**Elementos y estados propios.** Los de fábrica son físico, fuego, hielo, rayo y oscuridad, y veneno, sueño, mudez y
+aturdimiento. Un juego suma los suyos ampliando los registros de tipos y describe cada estado nuevo con un
+`StatusDef` (pierde el turno, no deja usar magia, daño por turno, se quita con un golpe, interrumpe una carga…):
+
+```ts
+declare module 'tenfold/battle/types' {
+  interface ElementRegistry { water: true }
+  interface StatusRegistry { burn: true }
+}
+
+setBattleCatalog({ ...datos, statuses: { burn: { name: 'quemadura', dot: { pct: 0.08 } } } });
+```
+
+`statusName(id)` da el nombre de un estado para mostrarlo.
 
 </details>
 
@@ -193,19 +245,116 @@ con un bot, sin navegador.
 
 - Los comandos comunes vienen en `CoreCmd`. Los de tu juego se suman como parámetro de tipo:
   `type Cmd = T.Cmd<MiCmd>`, y también `EventPage<MiCmd>` y `MapEvent<MiCmd>`.
-- `run(cmds, ctx)` le pasa cada comando propio a `ctx.custom`. Si `custom` devuelve `true`, se sale del evento.
 - Tu estado de partida cumple `EventState` (interruptores, variables, interruptores propios de cada evento, objetos,
   equipo) y tu capa visible implementa `Host` (diálogos, elecciones, transferencias, combates, tiendas…).
-- `activePage(evento, estado, mapa)` elige la página vigente de un evento.
+- `checkCond(cond, estado, mapa, evento)` resuelve todas las condiciones del motor: tu `check` suele ser solo eso.
+  Si alguna variable se calcula en vez de guardarse, dale a tu estado un `varValue(nombre)`.
+- Condiciones: `flag`, `self`, `var` y `gold` (con `==`, `>=`, `<=`, `>`, `<`, `!=`), `item`, `actor`, `active` y las
+  compuestas `{ k: 'all' | 'any', of: [...] }` y `{ k: 'not', c }`.
+- Variables: `set`, `add`, `sub`, `mul`, `div` (entera), `mod` y `rand` (de `v` a `max`; el azar sale de `ctx.rng`).
+- `{ t: 'loop', cmds }` repite hasta un `{ t: 'break' }` (con un tope de vueltas, `max`).
+- `createInterpreter` arma `run` y `activePage` con tus comandos, tu estado y tu host ya tipados, un manejador por
+  comando. Si un manejador devuelve `true`, se sale del evento.
+- `walkCmds(cmds, f)` recorre todos los comandos, también los de ramas, elecciones y bucles (para buscar
+  transferencias o combates en los datos). `tutorialFlag(id)` es el interruptor de un tutorial ya visto y
+  `framesToMs` pasa los cuadros de los eventos (60 por segundo) a milisegundos.
 
 ```ts
-type Pesca = { t: 'pesca'; lugar: string };
+import { checkCond, createInterpreter, type Host } from 'tenfold/events/interp';
 
-await run<Pesca>(pagina.cmds, {
-  state: estado, host, map: mapa, event: evento.id,
-  custom: async cmd => { await pescar(cmd.lugar); },
+type Pesca = { t: 'pesca'; lugar: string };
+interface MiHost extends Host { pescar(lugar: string): Promise<number> }
+
+class Partida implements EventState {
+  /* … */
+  check(c: Cond, mapa: number, evento: number) { return checkCond(c, this, mapa, evento); }
+}
+
+export const { run, activePage } = createInterpreter<Pesca, Partida, MiHost>({
+  pesca: async (cmd, { state, host }) => { state.addItem('pez', await host.pescar(cmd.lugar)); },
 });
 ```
+
+</details>
+
+<details>
+<summary><strong>Partida, progreso y guardado</strong></summary>
+
+- `PartyState` (`tenfold/rpg/state`) ya cumple `EventState`: interruptores, variables, oro, objetos, equipo activo y
+  reserva (`maxActive`, 4 por defecto), `join`, `leave`, `swap` y `check` con todas las condiciones del motor.
+  `partyJSON()` da lo que guarda y `readParty(datos, existe)` lo lee revisado.
+- `RpgState` le suma el progreso de cada integrante. Tu clase le da tres cosas: la curva (`progression`), los datos de
+  un integrante (`actorDef`) y los de un objeto (`itemDef`). A cambio tienes `stats`, `combatants`, `syncFrom`,
+  `applyVictory`, `healAll`, `equippable` y `equip`. `onJoin` se llama cuando se une alguien nuevo (para darle su
+  equipo inicial, por ejemplo).
+- `createProgression` (`tenfold/rpg/progress`) arma la curva: `maxLevel`, `expToNext(nivel)` y `bonus(objeto)` son
+  obligatorios; `statsAt`, `learnLevel`, `combatLevel` y los espacios de equipo (`slots`) son opcionales.
+
+```ts
+import { RpgState } from 'tenfold/rpg/state';
+import { createProgression } from 'tenfold/rpg/progress';
+
+const curva = createProgression({ maxLevel: 50, expToNext: n => 20 * n * n, bonus: id => items[id]?.bonus });
+
+class Partida extends RpgState {
+  get progression() { return curva; }
+  actorDef(id: string) { return actores[id]; }
+  itemDef(id: string) { return items[id]; }
+}
+
+const partida = new Partida();
+partida.join('heroe');
+const combate = new Battle({ party: partida.combatants(id => actores[id].name), enemies, rng: seeded(7) });
+if (await runBattle(combate, io) === 'win') partida.applyVictory(combate); // vida, experiencia, oro y botín
+```
+
+- `createSaveSlots({ prefix, slots, autoSlot? })` (`tenfold/save/slots`) guarda cada ranura en `localStorage` (o en el
+  `storage` que le pases) como `{ savedAt, data }`. `read`, `write`, `remove`, `latest`, `any` y `autosaveAtRisk`
+  (el autoguardado tiene avance que no está en ninguna otra ranura). Lo leído queda en caché hasta que cambia.
+- `dirtyTracker(() => texto)` dice si la partida cambió desde que se guardó o cargó (`mark()` al guardar, `clean()`
+  para preguntar), por ejemplo antes de volver al título.
+- `tenfold/save/sanitize` trae las piezas para revisar lo que se lee: `isRecord`, `finite`, `int`, `str`, `oneOf`,
+  `record`, `numList` y `UNSAFE_KEYS` (claves que no se copian nunca, como `__proto__`).
+
+</details>
+
+<details>
+<summary><strong>Mapa por casillas</strong></summary>
+
+- `MapWorld` (`tenfold/map/world`) es la lógica del mapa, sin Phaser: le das la colisión (`MapMeta`), el cuerpo del
+  jugador y cada evento con su cuerpo (`GridBody`: posición, dirección, si atraviesa y si está a mitad de un paso).
+- `refresh(estado, mapa)` vuelve a elegir la página de cada evento y devuelve los que cambiaron, para redibujarlos.
+- `passable(x, y, dir, quién)` dice si se puede dar un paso. Para activar eventos: `actionTarget()` (botón, también
+  por encima de un mostrador), `bumpTarget(dir)` (chocar), `touchAt(x, y)` (pisar), `autoEvent()` y
+  `parallelEvents()`.
+- Puzzles: `pushTarget(dir)` (un bloque que se puede empujar; nunca sobre una salida ni a su lado), `platesDone()`
+  (grupos de losas cubiertas) y `slides(x, y, dir)` (hielo, con la región de `iceRegion`). `wanderers(tiempo)` dice
+  quién pasea y hacia dónde.
+- `EncounterCounter` cuenta los pasos hasta el próximo combate al azar y `pickEncounter` elige el grupo por peso y
+  región.
+- En Phaser, `GridActor` (`tenfold/map/actor`) es un `GridBody` con sprite, sombra y profundidad por fila (el tamaño
+  de casilla y la hoja de cuadros se cambian con `SpriteLayout`), y `stepActor(escena, actor, dir, ms, { then })` da
+  el paso: `then` corre en el mismo cuadro en que termina, así un paso encadena el siguiente sin que el jugador quede
+  libre entremedio.
+- `ActionInput` (`tenfold/input/actions`) junta las teclas por acción (`DEFAULT_ACTIONS`: flechas y WASD, Z/Enter/
+  Espacio, X/Escape, Shift). `take('ok')` consume un toque (no se pierde aunque se suelte en el mismo cuadro, y la
+  repetición del teclado no cuenta), `dir()` da la dirección apretada y `running()` suma Shift y L3 del mando.
+
+```ts
+const mundo = new MapWorld(meta, jugador, { iceRegion: 9 });
+for (const ev of eventos) mundo.add(ev, new GridActor(this.add.sprite(0, 0, 'chars'), ev.x, ev.y));
+mundo.refresh(partida, idMapa);
+
+// en update(), con el jugador quieto:
+const dir = entrada.dir();
+if (entrada.take('ok')) { const t = mundo.actionTarget(); if (t) await run(t.e.page!.cmds, ctx); }
+else if (dir && mundo.passable(jugador.x, jugador.y, dir, jugador)) {
+  stepActor(this, jugador, dir, 200, { then: () => { const e = mundo.touchAt(jugador.x, jugador.y); /* … */ } });
+}
+```
+
+- `tenfold/map/grid`: `DIRS`, `DELTA`, `REVERSE`, `edgeBlocked` (los bits de colisión por lado, para un bot que
+  recorra el mapa) y `dirToward`. `tenfold/map/effects`: `fadeOut`/`fadeIn` como promesas y `followCamera`.
 
 </details>
 
@@ -273,24 +422,26 @@ html.sin-puntero, html.sin-puntero * { cursor: none; }
 
 - **Sin dependencias de tu juego.** Nada de `src/` importa de afuera salvo Phaser y otros archivos del motor
   (`tests/limite.test.ts` lo revisa). Lo que cambia de un juego a otro entra por configuración o por parámetro.
-- **Lógica sin Phaser.** El combate, los eventos, el texto y los ajustes son TypeScript puro: se prueban y se simulan en
-  Node.
+- **Lógica sin Phaser.** El combate, los eventos, el mapa, la partida, el texto y los ajustes son TypeScript puro: se
+  prueban y se simulan en Node.
 - **Determinismo.** El combate solo usa el generador que le pasas (`seeded(semilla)`). Un cambio que no debería tocar el
   balance deja idéntica la salida de tus simuladores.
 - **Código a la vista.** Sin build ni minificado: lo que corre es lo que lees.
 
 ## Hoja de ruta
 
-- [ ] Números de balance del combate configurables por juego (hoy son constantes del motor).
-- [ ] Armado del equipo en combate y curva de experiencia como módulos opcionales.
-- [ ] Estado de partida y escenas base, para que un juego nuevo parta con menos código.
+- [x] Números de balance, textos, elementos y estados del combate configurables por juego.
+- [x] Armado del equipo en combate y curva de experiencia como módulos opcionales.
+- [x] Estado de partida, ranuras de guardado y lógica del mapa por casillas.
+- [ ] Componentes de interfaz: cuadro de diálogo con elecciones, listas y menús con cursor.
+- [ ] Un ejemplo mínimo jugable (un mapa, un diálogo, un combate).
 
 ## Desarrollo
 
 ```bash
 npm install
 npx tsc --noEmit   # tipos
-npx vitest run     # pruebas
+npx vitest run     # pruebas (combate, eventos, mapa, partida, guardado, texto, ajustes, render)
 npx tsx tools/logo.ts [--preview=<png>]   # regenera el logo
 ```
 

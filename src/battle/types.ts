@@ -3,8 +3,20 @@
 
 export interface Stats { hp: number; mp: number; atk: number; def: number; mag: number; res: number; agi: number }
 export type StatKey = keyof Stats;
-export type Element = 'phys' | 'fire' | 'ice' | 'bolt' | 'dark';
-export type StatusId = 'poison' | 'sleep' | 'mute' | 'stun';
+/**
+ * Elementos y estados: un juego suma los suyos ampliando estas interfaces (los valores no importan, solo las claves):
+ *
+ *   declare module 'tenfold/battle/types' {
+ *     interface ElementRegistry { water: true }
+ *     interface StatusRegistry { burn: true }
+ *   }
+ *
+ * Un estado nuevo necesita además su `StatusDef` en `BattleCatalog.statuses` (battle/rules.ts).
+ */
+export interface ElementRegistry { phys: true; fire: true; ice: true; bolt: true; dark: true }
+export interface StatusRegistry { poison: true; sleep: true; mute: true; stun: true }
+export type Element = keyof ElementRegistry & string;
+export type StatusId = keyof StatusRegistry & string;
 export type TargetKind = 'enemy' | 'enemies' | 'ally' | 'allies' | 'self' | 'fallen';
 
 export type Effect =

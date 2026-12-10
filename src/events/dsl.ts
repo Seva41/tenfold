@@ -4,14 +4,22 @@
 
 export type Dir = 'down' | 'left' | 'right' | 'up';
 
+/** Comparación de números en las condiciones. */
+export type CmpOp = '==' | '>=' | '<=' | '>' | '<' | '!=';
+
 export type Cond =
   | { k: 'flag'; name: string; v: boolean }
-  | { k: 'var'; name: string; op: '==' | '>=' | '<=' | '>' | '<' | '!='; v: number }
+  | { k: 'var'; name: string; op: CmpOp; v: number }
+  /** Oro del grupo. */
+  | { k: 'gold'; op: CmpOp; v: number }
   | { k: 'self'; key: string; v: boolean }
   | { k: 'actor'; id: string; v: boolean }
   /** El integrante está en el equipo activo (no en la reserva). */
   | { k: 'active'; id: string; v: boolean }
-  | { k: 'item'; id: string; v: boolean };
+  | { k: 'item'; id: string; v: boolean }
+  /** Se cumplen todas (`all`) o alguna (`any`). */
+  | { k: 'all' | 'any'; of: Cond[] }
+  | { k: 'not'; c: Cond };
 
 /** Objetivo de un comando: el jugador, el evento actual o un evento por id. */
 export type Target = 'player' | 'this' | number;
@@ -48,7 +56,13 @@ export type CoreCmd<X extends CustomCmd = never> =
   | { t: 'if'; cond: Cond; then: Cmd<X>[]; else?: Cmd<X>[] }
   | { t: 'flag'; name: string; v: boolean }
   | { t: 'self'; key: string; v: boolean }
-  | { t: 'var'; name: string; op: 'set' | 'add' | 'sub'; v: number }
+  /** `div` redondea hacia abajo; `rand` deja un entero al azar de `v` a `max` (ambos incluidos). */
+  | { t: 'var'; name: string; op: 'set' | 'add' | 'sub' | 'mul' | 'div' | 'mod'; v: number }
+  | { t: 'var'; name: string; op: 'rand'; v: number; max: number }
+  /** Repite `cmds` hasta un `break` (o un `exit`). `max`: tope de vueltas, por seguridad (por defecto 10000). */
+  | { t: 'loop'; cmds: Cmd<X>[]; max?: number }
+  /** Sale del `loop` más cercano (fuera de un bucle, termina la lista en curso). */
+  | { t: 'break' }
   | { t: 'gold'; n: number }
   | { t: 'item'; id: string; n: number }
   | { t: 'party'; actor: string; add: boolean }

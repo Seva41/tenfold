@@ -2,14 +2,11 @@
 // entrada; uno interior (una carpa, un piso de una torre), en la del lugar del que se llega a él, siguiendo las
 // transferencias. Sin Phaser.
 import type { Cmd, CustomCmd, MapEvent } from './dsl';
+import { isCoreCmd, walkCmds } from './interp';
 
-function transfers<X extends CustomCmd>(cmds: Cmd<X>[], out: { map: number; x: number; y: number }[] = []) {
-  for (const c of cmds) {
-    const k = c as Exclude<Cmd<X>, X>;
-    if (k.t === 'transfer') out.push({ map: k.map, x: k.x, y: k.y });
-    else if (k.t === 'choice') k.branches.forEach(b => transfers(b, out));
-    else if (k.t === 'if') { transfers(k.then, out); transfers(k.else ?? [], out); }
-  }
+function transfers<X extends CustomCmd>(cmds: Cmd<X>[]) {
+  const out: { map: number; x: number; y: number }[] = [];
+  walkCmds(cmds, c => { if (isCoreCmd(c) && c.t === 'transfer') out.push({ map: c.map, x: c.x, y: c.y }); });
   return out;
 }
 
