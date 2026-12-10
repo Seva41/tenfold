@@ -1,6 +1,6 @@
 // Arcos de las figuras (src/render/arcs.ts): el mismo dibujo que Phaser, con muchos menos puntos.
 import { describe, expect, it } from 'vitest';
-import { arcPoints, arcSegments, MAX_ERROR } from '../src/render/arcs';
+import { arcPoints, arcSegments, arcsAsPoints, MAX_ERROR } from '../src/render/arcs';
 
 /** Lo que hacía Phaser (GraphicsWebGLRenderer, caso ARC): 100 pasos fijos y el punto final. */
 function phaserArc(x: number, y: number, r: number, start: number, end: number, anticlockwise = false, overshoot = 0) {
@@ -57,5 +57,16 @@ describe('arcos de las figuras', () => {
     expect(arcSegments(100000, Math.PI * 2)).toBe(100);
     expect(arcSegments(0, Math.PI)).toBe(1);
     expect(arcSegments(10, 0)).toBe(1);
+  });
+});
+
+describe('cuándo los arcos van como puntos', () => {
+  const WEBGL = 2, CANVAS = 1;
+  it('solo con WebGL y las figuras SDF apagadas', () => {
+    expect(arcsAsPoints({ type: WEBGL, config: { sdfShapes: false } })).toBe(true);
+    expect(arcsAsPoints({ type: WEBGL, config: { sdfShapes: true } })).toBe(false);
+    expect(arcsAsPoints({ type: WEBGL, config: {} })).toBe(false);
+    expect(arcsAsPoints({ type: CANVAS, config: { sdfShapes: false } })).toBe(false);
+    expect(arcsAsPoints(undefined)).toBe(false);
   });
 });

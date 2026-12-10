@@ -5,13 +5,22 @@
 // 2000 comandos) y, en un procesador 4 veces más lento, lo dejaban en 45 fps. Una esquina de 14 px se ve igual con 7
 // segmentos: aquí cada arco se escribe como puntos sueltos (lineTo), los justos para no apartarse de la curva más de
 // MAX_ERROR (arcs.ts). Phaser trata cada lineTo como trataba cada punto del arco (abre el trazo si no hay uno, si no lo continúa),
-// así que el dibujo es el mismo. Canvas 2D (sin WebGL) también los acepta.
+// así que el dibujo es el mismo.
+//
+// Desde Phaser 4.3 esto solo vale con las figuras SDF apagadas (`render: { sdfShapes: false }`), que es lo recomendado
+// en pixel art: con las SDF de fábrica, el borde duro de un trazo de ancho impar sobre coordenadas enteras cae justo en
+// el centro de los píxeles y los deja al 50 % (un borde de 3 px ganaba una fila semitransparente a cada lado; con
+// triángulos, la regla de rasterizado elige un lado). Con las SDF prendidas, o con Canvas 2D (`context.arc`), los arcos
+// van tal cual: Phaser reconoce círculos, arcos y rectángulos redondeados por sus comandos de arco y dibuja cada uno
+// como un solo quad (`arcsAsPoints`).
 import Phaser from 'phaser';
-import { arcPoints } from './arcs';
+import { arcPoints, arcsAsPoints } from './arcs';
 import { roundMetrics } from './textmetrics';
 
 const proto = Phaser.GameObjects.Graphics.prototype;
+const arc = proto.arc;
 proto.arc = function (this: Phaser.GameObjects.Graphics, x: number, y: number, radius: number, startAngle: number, endAngle: number, anticlockwise?: boolean, overshoot?: number) {
+  if (!arcsAsPoints(this.scene?.sys.renderer)) return arc.call(this, x, y, radius, startAngle, endAngle, anticlockwise, overshoot);
   const p = arcPoints(x, y, radius, startAngle, endAngle, anticlockwise, overshoot);
   for (let i = 0; i < p.length; i += 2) this.lineTo(p[i], p[i + 1]);
   return this;

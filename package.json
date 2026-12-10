@@ -1,6 +1,6 @@
 {
   "name": "tenfold-engine",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "Tenfold Engine: a 2D turn-based RPG engine in TypeScript on Phaser 4",
   "keywords": [
     "rpg",
@@ -49,7 +49,7 @@
     "example:check": "tsx tools/check-example.ts"
   },
   "peerDependencies": {
-    "phaser": "^4.2.1",
+    "phaser": "^4.3.0",
     "playwright": "^1.65.2",
     "vite": "^8.4.2"
   },
@@ -63,7 +63,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "phaser": "^4.2.1",
+    "phaser": "^4.3.0",
     "playwright": "^1.65.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

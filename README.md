@@ -15,7 +15,7 @@
   <a href="https://github.com/Seva41/tenfold/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Seva41/tenfold/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://www.npmjs.com/package/tenfold-engine"><img alt="npm" src="https://img.shields.io/npm/v/tenfold-engine?color=e8803a"></a>
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white">
-  <img alt="Phaser 4" src="https://img.shields.io/badge/Phaser-4.2-8a2be2">
+  <img alt="Phaser 4" src="https://img.shields.io/badge/Phaser-4.3-8a2be2">
 </p>
 
 <p align="center">
@@ -187,13 +187,13 @@ npm install --save-dev phaser tenfold-engine
 
 ```json
 "devDependencies": {
-  "phaser": "^4.2.1",
-  "tenfold-engine": "^0.8.1"
+  "phaser": "^4.3.0",
+  "tenfold-engine": "^0.9.0"
 }
 ```
 
-You can also install a tag straight from GitHub (`"tenfold-engine": "github:Seva41/tenfold#v0.8.1"`). To import it
-under a shorter name, use an npm alias: with `"tenfold": "npm:tenfold-engine@^0.8.1"`, your imports are
+You can also install a tag straight from GitHub (`"tenfold-engine": "github:Seva41/tenfold#v0.9.0"`). To import it
+under a shorter name, use an npm alias: with `"tenfold": "npm:tenfold-engine@^0.9.0"`, your imports are
 `tenfold/battle/battle`.
 
 | Tool | What you need |
@@ -219,7 +219,8 @@ import 'tenfold-engine/input/gamepad';     // the gamepad arrives as keys
 import 'tenfold-engine/input/pointer';     // the pointer hides when unused
 import { installFrameLimiter } from 'tenfold-engine/render/framerate';
 
-const game = new Phaser.Game({ type: Phaser.AUTO, pixelArt: true, scene: [/* your scenes */] });
+// sdfShapes: false keeps odd-width strokes crisp in pixel art (Phaser 4.3 draws shapes as SDF by default).
+const game = new Phaser.Game({ type: Phaser.AUTO, pixelArt: true, render: { sdfShapes: false }, scene: [/* your scenes */] });
 // `settings`: your saved options (see docs/sound-and-settings.md). 0 = uncapped; read on every refresh.
 installFrameLimiter(game, () => settings.data.fpsLimit);
 ```

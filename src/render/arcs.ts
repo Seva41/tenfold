@@ -32,3 +32,16 @@ export function arcPoints(x: number, y: number, radius: number, startAngle: numb
   at(1);
   return out;
 }
+
+/** `Phaser.WEBGL` (aquí sin importar Phaser). */
+const WEBGL = 2;
+
+/**
+ * Si los arcos se escriben como puntos (graphics.ts): solo con WebGL y las figuras SDF apagadas
+ * (`render: { sdfShapes: false }`), que vuelven a dar 100 puntos a cada arco. Con las SDF (las de fábrica desde Phaser
+ * 4.3) Phaser reconoce círculos, arcos y rectángulos redondeados por sus comandos de arco y dibuja cada uno como un solo
+ * quad; Canvas 2D usa `context.arc`. En los dos casos los arcos van tal cual.
+ */
+export function arcsAsPoints(renderer: { type: number; config?: { sdfShapes?: boolean } } | null | undefined): boolean {
+  return !!renderer && renderer.type === WEBGL && renderer.config?.sdfShapes === false;
+}

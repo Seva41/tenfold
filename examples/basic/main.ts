@@ -19,6 +19,8 @@ const game = new Phaser.Game({
   width: size ? Number(size[1]) : 960,
   height: size ? Number(size[2]) : 540,
   pixelArt: true,
+  // Figuras con triángulos y no con SDF: en pixel art, los bordes de ancho impar quedan nítidos (render/graphics.ts).
+  render: { sdfShapes: false },
   backgroundColor: '#0b0f1a',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   // La interfaz va al final: se dibuja encima del mapa y del combate. La presentación, primero (no sale con Playwright).

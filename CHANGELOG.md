@@ -2,6 +2,27 @@
 
 Tenfold is at 0.x: minor versions may include breaking changes. Each version has its tag `v<version>`.
 
+## 0.9.0
+
+**Phaser 4.3**
+
+- Requires Phaser **4.3** (`peerDependencies.phaser` is `^4.3.0`). Types, tests and the example pass unchanged.
+- Phaser 4.3 draws circles, arcs, rounded rectangles and stroked paths as signed distance fields (`render.sdfShapes`,
+  on by default). In pixel art (`antialias: false`) their edge is hard, but an odd-width stroke on whole coordinates
+  has its edge exactly on the pixel centers, which then come out at 50 %: a 3 px border gained a half-transparent row
+  on each side. The example and the README now create the game with `render: { sdfShapes: false }`, which draws shapes
+  as triangles, crisp as before; that is the recommended setting for pixel art.
+- `render/graphics`: arcs are written as points only when they help, with WebGL and `sdfShapes: false` (Phaser then goes
+  back to 100 points per arc). With SDF shapes on, Phaser needs the arc commands to recognise a rounded rectangle and
+  draw it as one quad, and Canvas 2D uses `context.arc`, so arcs are left alone there. `render/arcs` exports
+  `arcsAsPoints(renderer)`, which makes that choice.
+- The other Phaser patches in `render/graphics` (whole text heights, the text shadow color, vertex rounding with zoom,
+  `image-rendering`) are still needed in 4.3 and apply unchanged.
+
+With `sdfShapes: false`, menus and battles draw the same pixels as with 4.2.1. In a game's performance check, battle
+CPU per frame went from ~0.8 ms to ~0.6–0.7 ms. With SDF shapes on it was ~0.5 ms, at the cost of the soft edges
+above. Seeded battles give the same results as in 0.8.1.
+
 ## 0.8.1
 
 - The package is published on npm as **`tenfold-engine`** (`npm install --save-dev tenfold-engine`); `tenfold` was
