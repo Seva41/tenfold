@@ -387,7 +387,7 @@ The guide lives in [`docs/`](docs/README.md), one file per topic:
 - [x] Tools: automatic playthrough, map checks, autotile and music in code.
 - [x] Title scene, debug menu, headless captures and an Electron desktop template.
 - [x] Continuous integration: types, tests and the example played in Chromium on every push.
-- [ ] Publishing on npm.
+- [x] Published on npm as `tenfold-engine`.
 
 ## Development
 
