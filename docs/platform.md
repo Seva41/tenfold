@@ -1,4 +1,30 @@
-# Fps, gamepad, desktop and CSS
+# Phaser patches, fps, gamepad, desktop and CSS
+
+## Phaser patches
+
+`import 'tenfold-engine/render/graphics'` once, before creating the game. It patches Phaser's prototypes:
+
+- **Arcs.** With WebGL and shapes drawn as triangles, Phaser gives every arc 100 points and triangulates them again on
+  every frame; a UI full of rounded rectangles spent most of a battle's CPU there. Arcs become just enough points to
+  stay within 0.08 px of the curve (`render/arcs`). This only happens where it helps: `arcsAsPoints(renderer)` is true
+  with WebGL and `render: { sdfShapes: false }`. With SDF shapes Phaser draws each rounded rectangle as one quad, and
+  Canvas 2D uses `context.arc`.
+- **Text height** rounded up to whole pixels: Firefox measures with decimals and each text lost its bottom row.
+- **Text shadow** turned off with a valid color: Phaser assigns `shadowColor = 0`, which Firefox logs as an error.
+- **Whole pixels with zoom**: `vertexRoundMode: 'safeAuto'` (the default) rounds everything when the camera asks for it,
+  not only what isn't scaled or rotated.
+- **`image-rendering: pixelated`** alone, instead of seven vendor values.
+
+For pixel art, create the game with `render: { sdfShapes: false }`. Since Phaser 4.3 shapes are drawn as signed
+distance fields by default: with `pixelArt` their edge is hard, but an odd-width stroke on whole coordinates has its
+edges exactly on pixel centers, which come out at 50 % (a 3 px border gains a faint row on each side). With triangles
+it stays crisp.
+
+```ts
+new Phaser.Game({ type: Phaser.AUTO, pixelArt: true, render: { sdfShapes: false }, scene: [/* … */] });
+```
+
+## Fps, gamepad, desktop and CSS
 
 - `installFrameLimiter(game, () => limit)` is called right after creating the `Phaser.Game`. `toggleFps(game)` shows
   or hides the counter.

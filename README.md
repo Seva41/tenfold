@@ -163,9 +163,10 @@ code, so you can read it, debug it and step through it as if it were your own.
 - The mouse pointer hides itself when it isn't being used.
 
 **Performance and crispness in Phaser** · `render/`
-- Arcs with just enough points: in a UI full of rounded rectangles, the frame went from ~5 to ~0.7 ms of CPU.
+- Arcs with just enough points when shapes are drawn as triangles (`render: { sdfShapes: false }`, the setting for
+  pixel art): in a UI full of rounded rectangles, the frame went from ~5 to ~0.7 ms of CPU.
 - Crisp pixel art, also with zoom.
-- Text height that doesn't cut descenders in Firefox.
+- Text height that doesn't cut descenders in Firefox, and no console errors from the text shadow or `image-rendering`.
 - A live-selectable FPS cap with tolerance that keeps the same speed on 30 to 240 Hz displays.
 - An FPS counter that detects the display's refresh rate.
 
@@ -214,7 +215,7 @@ the game:
 
 ```ts
 import Phaser from 'phaser';
-import 'tenfold-engine/render/graphics';   // cheap arcs, complete text, whole pixels with zoom
+import 'tenfold-engine/render/graphics';   // Phaser patches: arcs, text, whole pixels (docs/platform.md)
 import 'tenfold-engine/input/gamepad';     // the gamepad arrives as keys
 import 'tenfold-engine/input/pointer';     // the pointer hides when unused
 import { installFrameLimiter } from 'tenfold-engine/render/framerate';
@@ -325,7 +326,7 @@ npm run example:check   # plays it in headless Chromium at several resolutions a
 | `ui/menus/*` | Complete menus: `items`, `equip`, `formation`, `shop`, `slots`, `options`, `name`, `bestiary`, `travel`, `credits`, `title`, `debug`. | yes |
 | `ui/battle` | Menu-driven battle UI on `UiKit` (`menuBattleIO`) and the narration of what happens (`describeEvent`). | yes |
 | `render/richtext`, `render/glyphs` | Colored text and drawn buttons. | yes |
-| `render/graphics`, `render/arcs`, `render/textmetrics` | Phaser patches: arcs, text height, whole pixels with zoom. | yes |
+| `render/graphics`, `render/arcs`, `render/textmetrics` | Phaser patches: arcs (`arcsAsPoints`), text height and shadow, whole pixels with zoom, `image-rendering`. | yes |
 | `render/framerate`, `render/fps` | FPS cap and counter. | yes |
 | `dev/walker`, `dev/lint`, `dev/autotile`, `dev/debug` | Tools: automatic story playthrough, map checks, autotile, and what a debug menu needs from the events. | no |
 | `engine` | The engine's name (`ENGINE_NAME`). | no |
@@ -359,7 +360,7 @@ The guide lives in [`docs/`](docs/README.md), one file per topic:
   - [Localization](docs/localization.md)
 - Sound, platform and tools:
   - [Sound and settings](docs/sound-and-settings.md)
-  - [FPS, gamepad and CSS](docs/platform.md)
+  - [Phaser patches, FPS, gamepad and CSS](docs/platform.md)
   - [Desktop app](docs/desktop.md)
   - [Tools](docs/tools.md)
 
@@ -403,7 +404,8 @@ npx tsx tools/logo.ts [--preview=<png>]   # regenerates the logo
 ```
 
 To test changes in a game at the same time, link the engine from the game with
-`npm install --no-save tenfold-engine@file:../tenfold` (it symlinks the folder; a plain `npm install` undoes it). Each
+`npm install --no-save tenfold-engine@file:../tenfold` (it symlinks the folder; a plain `npm install` undoes it; with
+an alias, use the alias name: `tenfold@file:../tenfold`). Each
 version bumps `version` in `package.json`, gets the tag `v<version>` and is published on npm (`npm publish`); the game
 then updates its own `package.json`.
 

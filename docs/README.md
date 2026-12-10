@@ -16,6 +16,6 @@
 | [Text and buttons](text.md) | Text codes, colors and drawn buttons. |
 | [Localization](localization.md) | The engine's texts in Spanish or English, and how to change some. |
 | [Sound and settings](sound-and-settings.md) | Music by zone, sound effects and saved settings. |
-| [Fps, gamepad, desktop and CSS](platform.md) | Fps limit and counter, gamepad, pointer, the desktop bridge and the CSS you need. |
+| [Phaser patches, fps, gamepad, desktop and CSS](platform.md) | Phaser patches and `sdfShapes`, fps limit and counter, gamepad, pointer, the desktop bridge and the CSS you need. |
 | [Desktop app](desktop.md) | An Electron template: `app://` protocol, sandbox, single instance, fullscreen and quitting. |
 | [Tools](tools.md) | Captures with Playwright, story walker, map checks, autotile and music from code. |
