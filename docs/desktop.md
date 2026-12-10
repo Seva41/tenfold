@@ -1,6 +1,6 @@
 # Desktop app
 
-`tenfold/desktop` is an Electron template for shipping your built game (Vite's `dist/`) as a desktop app, with
+`tenfold-engine/desktop` is an Electron template for shipping your built game (Vite's `dist/`) as a desktop app, with
 Electron's security practices already in place.
 
 What `createDesktopApp` does:
@@ -42,8 +42,8 @@ rest), the installer doesn't include it. Copy `desktop/main.cjs` and `desktop/pr
 (as `tenfold-main.cjs` and `preload.cjs` above). The preload must be a single file anyway: with `sandbox`, a preload
 can't `require` other modules.
 
-In the game, [`tenfold/platform/desktop`](platform.md) tells whether it runs in the app (`isDesktop`, `canQuit`,
-`quitGame`), and `tenfold/platform/fullscreen` uses the window's fullscreen when the bridge is there.
+In the game, [`tenfold-engine/platform/desktop`](platform.md) tells whether it runs in the app (`isDesktop`, `canQuit`,
+`quitGame`), and `tenfold-engine/platform/fullscreen` uses the window's fullscreen when the bridge is there.
 
 ## More hardening
 

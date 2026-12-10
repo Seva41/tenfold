@@ -1,10 +1,10 @@
 # Interface: dialogue, lists and choices
 
-`UiKit` (`tenfold/ui/kit`) draws interface components in a Phaser scene. Each one returns a promise that resolves when
+`UiKit` (`tenfold-engine/ui/kit`) draws interface components in a Phaser scene. Each one returns a promise that resolves when
 the player is done, and leaves the scene as it was.
 
 ```ts
-import { UiKit } from 'tenfold/ui/kit';
+import { UiKit } from 'tenfold-engine/ui/kit';
 
 class Ui extends Phaser.Scene {
   kit!: UiKit;
@@ -31,7 +31,7 @@ void ui.kit.toast('Game saved');
   returns (or -1 with `allowCancel`); `dim` greys out options; `initial` picks the highlighted one on open.
 - `panel` and `label` give you the pieces with the same look, to build your own menus. `kit.key()` waits for the next
   menu key (`ok`, `cancel` or a direction) and `kit.input.raw()` for the next key of any kind (for typing).
-- The theme (`resolveTheme`, `DEFAULT_THEME` in `tenfold/ui/theme`): font (`font`, `size`, `lineH`), panel
+- The theme (`resolveTheme`, `DEFAULT_THEME` in `tenfold-engine/ui/theme`): font (`font`, `size`, `lineH`), panel
   (background, border, radius), colors (`text`, `dim`, `accent`, `hint`), cursor, dialogue and list sizes, how long
   toasts last, and `sound(id)`, called with `cursor`, `ok`, `cancel` and `advance` (going to the next box).
 - Keys are those of `MENU_KEYS` (Enter, Z and Space accept; Escape and X cancel; arrows and WASD); pass your own
@@ -44,9 +44,9 @@ void ui.kit.toast('Game saved');
   lines, borders, bar background) and how much `shade` darkens. Sounds are `cursor`, `ok`, `cancel`, `advance`,
   `error` (something that can't be done) and `done` (something completed).
 
-**Cards and the zone name.** `infoCard(scene, key, { title, lines, chip?, foot? })` (`tenfold/ui/card`) shows a
+**Cards and the zone name.** `infoCard(scene, key, { title, lines, chip?, foot? })` (`tenfold-engine/ui/card`) shows a
 centered card (a tutorial, an explanation) and waits for the player to close it. `new ZoneBanner(kit).show(name)`
-(`tenfold/ui/zone`) slides the zone name in at the top left for a few seconds; `hide()` removes it at once (for
+(`tenfold-engine/ui/zone`) slides the zone name in at the top left for a few seconds; `hide()` removes it at once (for
 example, when a battle starts).
 
 The full menus (items, equipment, formation, shop, save slots, options, naming, bestiary, travel map, credits, title

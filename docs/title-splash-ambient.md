@@ -2,7 +2,7 @@
 
 ## Animated surroundings
 
-`Ambient` (`tenfold/map/ambient`) adds quiet life to a tile map:
+`Ambient` (`tenfold-engine/map/ambient`) adds quiet life to a tile map:
 
 - ripples and glints on water, and bubbles on lava and poison;
 - leaves falling from tree canopies and butterflies over flowers and bushes;
@@ -13,7 +13,7 @@ It is decoration only: it doesn't touch collision or events. Everything spawns i
 a cap. When you arrive at a map, the weather already fills the screen.
 
 ```ts
-import { Ambient } from 'tenfold/map/ambient';
+import { Ambient } from 'tenfold-engine/map/ambient';
 
 // In your GridMapScene's `onCreate`, with the piece sheet ('amb', 16×16) and the cloud ('amb_cloud') already loaded:
 new Ambient(this, {
@@ -34,14 +34,14 @@ new Ambient(this, {
 
 ## Splash
 
-`SplashScene` (`tenfold/scenes/splash`) shows for a couple of seconds before the title, while what the title needs
+`SplashScene` (`tenfold-engine/scenes/splash`) shows for a couple of seconds before the title, while what the title needs
 loads. Any key, button or click skips it; if loading isn't done, it waits for it. With `navigator.webdriver` (tests
 with Playwright) it doesn't show, so the test's keys land on the title. To capture it anyway, open the game with
 `asPlayer` (see [Tools](tools.md#captures)).
 
 ```ts
-import { SplashScene } from 'tenfold/scenes/splash';
-import engineLogo from 'tenfold/brand/logo-64.png';
+import { SplashScene } from 'tenfold-engine/scenes/splash';
+import engineLogo from 'tenfold-engine/brand/logo-64.png';
 
 // As is: the large "made with Tenfold Engine" seal.
 const Splash = new SplashScene('splash', { next: 'title', logoUrl: engineLogo, ms: 2000 });
@@ -58,7 +58,7 @@ With `style: 'logo'`, the default drawing is the engine's logo large (200 px) wi
 the seal. Load the 256 px logo so it stays sharp:
 
 ```ts
-import engineLogo from 'tenfold/brand/logo-256.png';
+import engineLogo from 'tenfold-engine/brand/logo-256.png';
 
 const EngineSplash = new SplashScene('engine', { next: 'title', logoUrl: engineLogo, style: 'logo' });
 ```
@@ -68,17 +68,17 @@ both, to animate them. The seal's text comes from `uiText.splash.madeWith` ("hec
 English).
 
 `madeWith(scene, x, y, options)` draws the seal (logo and text, centered together) in any scene, for example in the
-credits; load the logo first with `preloadEngineLogo(scene, url)`. `ENGINE_NAME` (also in `tenfold/engine`, without
+credits; load the logo first with `preloadEngineLogo(scene, url)`. `ENGINE_NAME` (also in `tenfold-engine/engine`, without
 Phaser) is the engine's name, for your credits.
 
 ## Title
 
-`TitleScene` (`tenfold/scenes/title`) is an abstract title scene: background, the game's name and version, and the
+`TitleScene` (`tenfold-engine/scenes/title`) is an abstract title scene: background, the game's name and version, and the
 title menu. You give it the `UiKit` to draw the menu with, a store that knows your saves, and what to do once the
 player picks.
 
 ```ts
-import { TitleScene } from 'tenfold/scenes/title';
+import { TitleScene } from 'tenfold-engine/scenes/title';
 
 class Title extends TitleScene {
   constructor() { super('title', { name: 'My RPG', version: '0.3', background: 0x0b0f1a }); }
@@ -108,7 +108,7 @@ class Title extends TitleScene {
   art around them), `onOpen` (music, unlocking audio) and `openUi` (launching the scene the menu is drawn in).
 - `start(slot)` gets the loaded slot, or -1 for a new game.
 
-The menu itself is `titleMenu(kit, store, options)` (`tenfold/ui/menus/title`), usable without the scene. It offers
+The menu itself is `titleMenu(kit, store, options)` (`tenfold-engine/ui/menus/title`), usable without the scene. It offers
 Continue (only if `hasSave`), New game, Options and Credits (if the store has them) and Quit (if `canQuit()`).
 
 - With `autosaveAtRisk()`, starting a new game or loading a slot other than `autosave` first asks whether to replace

@@ -22,7 +22,7 @@
 - `framesToMs` converts event frames (60 per second) to milliseconds.
 
 ```ts
-import { checkCond, createInterpreter, type Host } from 'tenfold/events/interp';
+import { checkCond, createInterpreter, type Host } from 'tenfold-engine/events/interp';
 
 type Fishing = { t: 'fish'; spot: string };
 interface MyHost extends Host { fish(spot: string): Promise<number> }

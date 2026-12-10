@@ -1,6 +1,6 @@
 # Menus
 
-`tenfold/ui/menus/*` has the menus almost every RPG needs, built with the `UiKit` and its theme. Each one is a function
+`tenfold-engine/ui/menus/*` has the menus almost every RPG needs, built with the `UiKit` and its theme. Each one is a function
 that takes the kit and a **store**: an object with what the menu reads from your game and what it does in it. The menu
 doesn't know how you keep your save; your store tells it. They all return a promise that resolves when the player
 closes the menu, and leave the scene as it was.
@@ -23,7 +23,7 @@ closes the menu, and leave the scene as it was.
 ## Items
 
 ```ts
-import { inventoryMenu } from 'tenfold/ui/menus/items';
+import { inventoryMenu } from 'tenfold-engine/ui/menus/items';
 
 await inventoryMenu(ui.kit, {
   tabs: [
@@ -79,7 +79,7 @@ const n = await saveMenu(ui.kit, {
 Rows are built with helpers and the menu only walks through them:
 
 ```ts
-import { optionsMenu, rangeRow, toggleRow, cycleRow, resetRow, backRow } from 'tenfold/ui/menus/options';
+import { optionsMenu, rangeRow, toggleRow, cycleRow, resetRow, backRow } from 'tenfold-engine/ui/menus/options';
 
 await optionsMenu(ui.kit, [
   rangeRow(ui.kit, 'Music', 'Music volume.', () => settings.data.music, v => settings.set('music', v)),

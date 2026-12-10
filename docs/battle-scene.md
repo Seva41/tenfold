@@ -1,6 +1,6 @@
 # Battle scene
 
-`TurnBattleScene` (`tenfold/scenes/battle`) is a drawn battle scene, ready to extend. It plays a whole `Battle` and
+`TurnBattleScene` (`tenfold-engine/scenes/battle`) is a drawn battle scene, ready to extend. It plays a whole `Battle` and
 shows:
 
 - the enemies with their plates (HP, shield and weaknesses, with a question mark until discovered);
@@ -13,7 +13,7 @@ shows:
 - the victory screen with experience, gold, loot and levels.
 
 ```ts
-import { TurnBattleScene, DEFAULT_BATTLE_CONFIG, scaleConfig, type BattleSceneData } from 'tenfold/scenes/battle';
+import { TurnBattleScene, DEFAULT_BATTLE_CONFIG, scaleConfig, type BattleSceneData } from 'tenfold-engine/scenes/battle';
 
 class Fight extends TurnBattleScene {
   constructor() { super('fight'); }

@@ -1,14 +1,31 @@
 {
-  "name": "tenfold",
-  "version": "0.8.0",
+  "name": "tenfold-engine",
+  "version": "0.8.1",
   "description": "Tenfold Engine: a 2D turn-based RPG engine in TypeScript on Phaser 4",
+  "keywords": [
+    "rpg",
+    "turn-based",
+    "game-engine",
+    "phaser",
+    "phaser4",
+    "typescript",
+    "jrpg",
+    "2d"
+  ],
   "license": "MIT",
   "author": "Sebastian Dinator",
+  "homepage": "https://github.com/Seva41/tenfold#readme",
+  "bugs": {
+    "url": "https://github.com/Seva41/tenfold/issues"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Seva41/tenfold.git"
   },
   "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
   "exports": {
     "./brand/*": "./src/brand/*",
     "./node/*": "./node/*.ts",
@@ -36,6 +53,14 @@
     "playwright": "^1.65.2",
     "vite": "^8.4.2"
   },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "phaser": "^4.2.1",
@@ -44,13 +69,5 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
-  },
-  "peerDependenciesMeta": {
-    "playwright": {
-      "optional": true
-    },
-    "vite": {
-      "optional": true
-    }
   }
 }

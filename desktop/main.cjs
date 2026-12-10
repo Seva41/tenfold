@@ -10,7 +10,7 @@
 //   atiende a la página principal servida por app://.
 //
 // Uso, en el `main` de tu app (por ejemplo `electron/main.cjs`):
-//   require('tenfold/desktop/main.cjs').createDesktopApp({ dist: path.join(__dirname, '..', 'dist'), title: 'Mi juego' });
+//   require('tenfold-engine/desktop/main.cjs').createDesktopApp({ dist: path.join(__dirname, '..', 'dist'), title: 'Mi juego' });
 // Si tenfold está en devDependencies, copia este archivo y preload.cjs a tu carpeta de Electron: el instalador solo
 // lleva las dependencias de producción, y un preload con sandbox no puede cargar otros módulos.
 const { app, BrowserWindow, ipcMain, protocol, session } = require('electron');

@@ -13,7 +13,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2f6feb"></a>
   <a href="https://github.com/Seva41/tenfold/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Seva41/tenfold/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Version 0.8.0" src="https://img.shields.io/badge/version-0.8.0-e8803a">
+  <a href="https://www.npmjs.com/package/tenfold-engine"><img alt="npm" src="https://img.shields.io/npm/v/tenfold-engine?color=e8803a"></a>
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white">
   <img alt="Phaser 4" src="https://img.shields.io/badge/Phaser-4.2-8a2be2">
 </p>
@@ -177,36 +177,46 @@ code, so you can read it, debug it and step through it as if it were your own.
 
 ## Installation
 
-You need **Phaser 4** and a bundler that compiles TypeScript (Vite does it with no configuration).
+You need **Phaser 4** and a bundler that compiles TypeScript (Vite does it with no configuration). The package is
+`tenfold-engine` on npm:
+
+```bash
+npm install --save-dev phaser tenfold-engine
+```
 
 ```json
 "devDependencies": {
   "phaser": "^4.2.1",
-  "tenfold": "github:Seva41/tenfold#v0.8.0"
+  "tenfold-engine": "^0.8.1"
 }
 ```
+
+You can also install a tag straight from GitHub (`"tenfold-engine": "github:Seva41/tenfold#v0.8.1"`). To import it
+under a shorter name, use an npm alias: with `"tenfold": "npm:tenfold-engine@^0.8.1"`, your imports are
+`tenfold/battle/battle`.
 
 | Tool | What you need |
 | --- | --- |
 | **TypeScript** | `"moduleResolution": "bundler"`, so it reads the `exports` field of `package.json`. |
-| **Vite** | Nothing. If you work with the engine linked (`npm link`), add `resolve: { dedupe: ['phaser'] }` so it uses your project's Phaser and not the one in its own folder. |
-| **Vitest** | Vitest doesn't transform TypeScript from `node_modules`: add `test: { server: { deps: { inline: ['tenfold'] } } }`. |
+| **Vite** | Nothing. If you work with a local copy of the engine linked into your game, add `resolve: { dedupe: ['phaser'] }` so it uses your project's Phaser and not the one in its own folder. |
+| **Vitest** | Vitest doesn't transform TypeScript from `node_modules`: add `test: { server: { deps: { inline: ['tenfold-engine'] } } }` (or the alias you import it by). |
 | **Electron** | Put Tenfold in `devDependencies`: it goes inside the bundle and electron-builder doesn't copy it separately. For the desktop template, see [Desktop app](docs/desktop.md). |
-| **Playwright** | Only for the capture tools (`tenfold/node/capture`): `npx playwright install chromium` once. |
+| **Playwright** | Only for the capture tools (`tenfold-engine/node/capture`): `npx playwright install chromium` once. |
 
 ## Quick start
 
-Every file in `src/` is imported by its path, without the extension: `tenfold/battle/battle`, `tenfold/events/interp`.
+Every file in `src/` is imported by its path, without the extension: `tenfold-engine/battle/battle`,
+`tenfold-engine/events/interp`.
 
 **1. Entry point.** Three modules are loaded for their side effects, and the FPS cap is installed right after creating
 the game:
 
 ```ts
 import Phaser from 'phaser';
-import 'tenfold/render/graphics';   // cheap arcs, complete text, whole pixels with zoom
-import 'tenfold/input/gamepad';     // the gamepad arrives as keys
-import 'tenfold/input/pointer';     // the pointer hides when unused
-import { installFrameLimiter } from 'tenfold/render/framerate';
+import 'tenfold-engine/render/graphics';   // cheap arcs, complete text, whole pixels with zoom
+import 'tenfold-engine/input/gamepad';     // the gamepad arrives as keys
+import 'tenfold-engine/input/pointer';     // the pointer hides when unused
+import { installFrameLimiter } from 'tenfold-engine/render/framerate';
 
 const game = new Phaser.Game({ type: Phaser.AUTO, pixelArt: true, scene: [/* your scenes */] });
 // `settings`: your saved options (see docs/sound-and-settings.md). 0 = uncapped; read on every refresh.
@@ -217,7 +227,7 @@ installFrameLimiter(game, () => settings.data.fpsLimit);
 for the player's actions:
 
 ```ts
-import { Battle, makeEnemy, runBattle, seeded, setBattleCatalog, type BattleIO } from 'tenfold/battle/battle';
+import { Battle, makeEnemy, runBattle, seeded, setBattleCatalog, type BattleIO } from 'tenfold-engine/battle/battle';
 
 setBattleCatalog({ enemies, skills, item: id => items[id], enemyStats, enemyExp, enemyGold });
 
@@ -235,8 +245,8 @@ const result = await runBattle(battle, io); // 'win' | 'lose' | 'escape'
 layer (`Host`):
 
 ```ts
-import { activePage, run } from 'tenfold/events/interp';
-import type { Cmd } from 'tenfold/events/dsl';
+import { activePage, run } from 'tenfold-engine/events/interp';
+import type { Cmd } from 'tenfold-engine/events/dsl';
 
 const guard: Cmd[] = [
   { t: 'say', who: 'Guard', text: 'Do you have the key?' },
@@ -390,9 +400,10 @@ npm run example:check   # plays it in headless Chromium (Playwright), also at ot
 npx tsx tools/logo.ts [--preview=<png>]   # regenerates the logo
 ```
 
-To test changes in a game at the same time, link the engine with `npm link ../tenfold` from the game. Each version a
-game uses bumps `version` in `package.json` and is published with the tag `v<version>`; the game changes that tag in
-its own `package.json`.
+To test changes in a game at the same time, link the engine from the game with
+`npm install --no-save tenfold-engine@file:../tenfold` (it symlinks the folder; a plain `npm install` undoes it). Each
+version bumps `version` in `package.json`, gets the tag `v<version>` and is published on npm (`npm publish`); the game
+then updates its own `package.json`.
 
 GitHub Actions runs the same checks on every push and pull request (`.github/workflows/ci.yml`). Each version records
 its changes in `CHANGELOG.md`. Documentation is in English; source comments are in Spanish.
@@ -400,7 +411,7 @@ its changes in `CHANGELOG.md`. Documentation is in English; source comments are 
 ## Logo
 
 A fan with ten folds ("ten fold"), in `src/brand/`: `logo.svg` and 512, 256, 128 and 64 px PNGs. You can show it in
-your game (`tenfold/brand/logo-256.png`), for example on a "made with Tenfold Engine" screen: `SplashScene` with
+your game (`tenfold-engine/brand/logo-256.png`), for example on a "made with Tenfold Engine" screen: `SplashScene` with
 `style: 'logo'` shows it large with the engine's name below.
 
 ## License

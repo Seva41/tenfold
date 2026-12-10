@@ -4,11 +4,11 @@ Pieces without Phaser built on top of battles: they run in the game, in tests an
 
 ## Bestiary
 
-`createBestiary` (`tenfold/battle/bestiary`) keeps track of enemies: how many times each one was seen and defeated,
+`createBestiary` (`tenfold-engine/battle/bestiary`) keeps track of enemies: how many times each one was seen and defeated,
 on which maps, the highest level and HP it appeared with, and which weaknesses and resistances were discovered.
 
 ```ts
-import { createBestiary } from 'tenfold/battle/bestiary';
+import { createBestiary } from 'tenfold-engine/battle/bestiary';
 
 const book = createBestiary({ exclude: ['test_dummy'], troops: TROOPS });
 
@@ -31,7 +31,7 @@ const known = book.knowledge(save, ENEMIES.slime);   // null if it was never see
 
 ## Automatic player
 
-`autoAction(member, battle, options)` (`tenfold/battle/auto`) picks a reasonable action:
+`autoAction(member, battle, options)` (`tenfold-engine/battle/auto`) picks a reasonable action:
 
 - revives a fallen ally;
 - heals the group if several are hurt, or one member who is low;
@@ -52,7 +52,7 @@ shouldn't be used on someone. `healAt`, `groupAt` and `groupCount` change when i
 
 ## Back-to-back battles
 
-`runGauntlet(battles, order, io, options)` (`tenfold/battle/gauntlet`) plays a series of battles with the same party,
+`runGauntlet(battles, order, io, options)` (`tenfold-engine/battle/gauntlet`) plays a series of battles with the same party,
 like a colosseum or a tower: four fight and the rest wait on the bench. A fallen member nobody revives leaves and the
 next one on the bench comes in; you lose when nobody is left.
 

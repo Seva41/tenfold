@@ -4,7 +4,7 @@
   or hides the counter.
 - The gamepad turns the d-pad and the stick into arrows, A into Enter, and B and Start into Escape. Your game only
   listens to keys. `Pad.shown()` tells whether texts show gamepad buttons.
-- `tenfold/platform/desktop`: `isDesktop()` tells whether the game runs inside the [desktop app](desktop.md),
+- `tenfold-engine/platform/desktop`: `isDesktop()` tells whether the game runs inside the [desktop app](desktop.md),
   `canQuit()` whether it can close itself (for a "Quit" entry on the title) and `quitGame()` closes it. In a browser,
   the last two are `false` and do nothing.
 - CSS your page needs (the colors are an example):

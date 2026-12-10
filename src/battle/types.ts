@@ -6,7 +6,7 @@ export type StatKey = keyof Stats;
 /**
  * Elementos y estados: un juego suma los suyos ampliando estas interfaces (los valores no importan, solo las claves):
  *
- *   declare module 'tenfold/battle/types' {
+ *   declare module 'tenfold-engine/battle/types' {   // o el alias con que se importa el motor
  *     interface ElementRegistry { water: true }
  *     interface StatusRegistry { burn: true }
  *   }

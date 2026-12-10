@@ -1,8 +1,8 @@
 # Sound and settings
 
 ```ts
-import { createSettings } from 'tenfold/platform/settings';
-import { SoundEngine } from 'tenfold/audio/sound';
+import { createSettings } from 'tenfold-engine/platform/settings';
+import { SoundEngine } from 'tenfold-engine/audio/sound';
 
 const settings = createSettings('mygame.options', { master: 10, music: 8, sfx: 8, mute: false, fpsLimit: 0 }, check);
 

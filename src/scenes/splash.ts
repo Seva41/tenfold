@@ -69,7 +69,7 @@ export function engineMark(scene: Phaser.Scene, x: number, y: number, o: EngineM
   return { logo, name };
 }
 
-/** Carga el logo del motor (`url`: la ruta de `tenfold/brand/logo-64.png` que da el empaquetador). */
+/** Carga el logo del motor (`url`: la ruta de `tenfold-engine/brand/logo-64.png` que da el empaquetador). */
 export function preloadEngineLogo(scene: Phaser.Scene, url: string) {
   if (!scene.textures.exists(LOGO)) scene.load.image(LOGO, url);
 }

@@ -5,11 +5,11 @@ small game doesn't write the visible layer of its events (see the [example](../R
 
 ## `GridMapScene`
 
-`GridMapScene` (`tenfold/scenes/map`) is a tile map scene. You start it with `scene.start(key, { map, x, y, dir })`.
+`GridMapScene` (`tenfold-engine/scenes/map`) is a tile map scene. You start it with `scene.start(key, { map, x, y, dir })`.
 It is missing three things: the save state, each map's events, and how they run.
 
 ```ts
-import { GridMapScene } from 'tenfold/scenes/map';
+import { GridMapScene } from 'tenfold-engine/scenes/map';
 
 class MapScene extends GridMapScene<MyCmd> {
   constructor() { super('map'); }
@@ -59,12 +59,12 @@ Hooks for what is your game's own:
 
 ## `UiScene`
 
-`UiScene` (`tenfold/scenes/ui`) is a scene with a `UiKit` (`kit`) and its components at hand: `say`, `choice`, `list`,
+`UiScene` (`tenfold-engine/scenes/ui`) is a scene with a `UiKit` (`kit`) and its components at hand: `say`, `choice`, `list`,
 `confirm`, `toast` and `wait`. You pass it the theme when you construct it: `super('ui', { theme, hero })`.
 
 ## `createHost`
 
-`createHost` (`tenfold/scenes/host`) builds the events' `Host` from both scenes:
+`createHost` (`tenfold-engine/scenes/host`) builds the events' `Host` from both scenes:
 
 - dialogue and choices go to the UI;
 - transfers, move routes, balloons, effects and erasing go to the map.
@@ -83,7 +83,7 @@ const host = createHost({
 
 ## `menuBattleIO`
 
-`menuBattleIO` (`tenfold/ui/battle`) is a `BattleIO` with menus on a `UiKit`. It has:
+`menuBattleIO` (`tenfold-engine/ui/battle`) is a `BattleIO` with menus on a `UiKit`. It has:
 
 - a panel with the party and the enemies;
 - the commands: attack, skills, items, guard and flee;

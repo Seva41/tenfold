@@ -12,7 +12,7 @@
   on the bench steps in.
 - `known` is the bestiary. It is modified in place, so you can store it with the save.
 
-**Rules.** Every balance number and every text the battle writes is in `DEFAULT_RULES` (`tenfold/battle/rules`), for
+**Rules.** Every balance number and every text the battle writes is in `DEFAULT_RULES` (`tenfold-engine/battle/rules`), for
 example:
 
 - enemy damage, criticals and weakness;
@@ -34,7 +34,7 @@ new status with a `StatusDef`: skips the turn, blocks magic, damage per turn, cu
 so on.
 
 ```ts
-declare module 'tenfold/battle/types' {
+declare module 'tenfold-engine/battle/types' {
   interface ElementRegistry { water: true }
   interface StatusRegistry { burn: true }
 }
@@ -42,11 +42,14 @@ declare module 'tenfold/battle/types' {
 setBattleCatalog({ ...data, statuses: { burn: { name: 'burn', dot: { pct: 0.08 } } } });
 ```
 
+Use the name you import the engine by: with an npm alias (`"tenfold": "npm:tenfold-engine@…"`), it is
+`declare module 'tenfold/battle/types'`.
+
 `statusName(id)` returns a status's display name.
 
 **Current catalog and languages.** `battleCatalog()` returns the catalog set by `setBattleCatalog`; the bestiary and
 your tools use it, for example. The built-in messages and statuses are in Spanish. `EN_TEXT` and `EN_STATUSES`
-(`tenfold/battle/rules`) are the same in English (see [Localization](localization.md)).
+(`tenfold-engine/battle/rules`) are the same in English (see [Localization](localization.md)).
 
 To draw battles, see [Battle scene](battle-scene.md). To simulate them and keep track of enemies, see
 [Game systems](systems.md).

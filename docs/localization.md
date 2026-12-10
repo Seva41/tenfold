@@ -4,16 +4,16 @@ The engine ships its texts in Spanish and English. There are three groups, becau
 
 | What | Where | In English |
 | --- | --- | --- |
-| Interface: menus, slots, options, shop, cards, the title and debug menus, the splash seal, the battle scene, element names | `uiText` (`tenfold/text/locale`) | `setLocale('en')` |
-| Battle messages (fleeing, stealing, getting up…) and status effects | `rules.text` and the catalog's `statuses` (`tenfold/battle/rules`) | `EN_TEXT`, `EN_STATUSES` |
-| Menu-driven battles | `menuBattleIO(kit, { text, describe })` (`tenfold/ui/battle`) | `MENU_BATTLE_TEXT_EN`, `describeEventEn` |
+| Interface: menus, slots, options, shop, cards, the title and debug menus, the splash seal, the battle scene, element names | `uiText` (`tenfold-engine/text/locale`) | `setLocale('en')` |
+| Battle messages (fleeing, stealing, getting up…) and status effects | `rules.text` and the catalog's `statuses` (`tenfold-engine/battle/rules`) | `EN_TEXT`, `EN_STATUSES` |
+| Menu-driven battles | `menuBattleIO(kit, { text, describe })` (`tenfold-engine/ui/battle`) | `MENU_BATTLE_TEXT_EN`, `describeEventEn` |
 
 Battle texts aren't in `uiText` because battles don't depend on the interface: they run in Node, in simulators and
 bots.
 
 ```ts
-import { setLocale } from 'tenfold/text/locale';
-import { EN_STATUSES, EN_TEXT } from 'tenfold/battle/rules';
+import { setLocale } from 'tenfold-engine/text/locale';
+import { EN_STATUSES, EN_TEXT } from 'tenfold-engine/battle/rules';
 
 setLocale('en');
 setBattleCatalog({ ...catalog, rules: { text: EN_TEXT }, statuses: EN_STATUSES });

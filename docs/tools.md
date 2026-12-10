@@ -1,17 +1,17 @@
 # Tools
 
-Modules for your development tools, not for the game. `tenfold/dev/*` and the audio modules run in Node and don't
-read files: your script reads the data (PNG, JSON) and passes it in. `tenfold/node/*` is the exception: it does use
+Modules for your development tools, not for the game. `tenfold-engine/dev/*` and the audio modules run in Node and don't
+read files: your script reads the data (PNG, JSON) and passes it in. `tenfold-engine/node/*` is the exception: it does use
 Node, Vite and Playwright.
 
 ## Captures
 
-`openGame` (`tenfold/node/capture`) starts your game's Vite server without hot reload, opens it in Chromium without a
+`openGame` (`tenfold-engine/node/capture`) starts your game's Vite server without hot reload, opens it in Chromium without a
 window with Playwright, and gives you what you need to play it from a script and take screenshots. It is the base for
 smoke tests, for looking at a screen after a change and for recording a trailer.
 
 ```ts
-import { openGame, parseArgs } from 'tenfold/node/capture';
+import { openGame, parseArgs } from 'tenfold-engine/node/capture';
 
 const { opts, flags, rest, list } = parseArgs();   // --out=shots --keys=ArrowDown,Enter --player
 const g = await openGame({ out: opts.out ?? 'shots', asPlayer: flags.has('player'),
@@ -42,7 +42,7 @@ Playwright and Vite are optional peer dependencies: install them in your game (`
 
 ## Walking through the story
 
-`Walker` (`tenfold/dev/walker`) plays the story without graphics:
+`Walker` (`tenfold-engine/dev/walker`) plays the story without graphics:
 
 1. It walks tile by tile, respecting collision and blocking events.
 2. It tries the events that move the game forward, with every possible answer to their questions.
@@ -53,7 +53,7 @@ immediate reward. Battles count as won and blocks as solved as soon as their roo
 that the story can still be finished after each change, and to keep checkpoints to test from.
 
 ```ts
-import { Walker } from 'tenfold/dev/walker';
+import { Walker } from 'tenfold-engine/dev/walker';
 
 const w = new Walker({
   events: EVENTS,                          // Map<map, MapEvent[]>
@@ -73,7 +73,7 @@ fs.writeFileSync('checkpoint.json', JSON.stringify(w.toJSON()));   // and later:
 
 ## Checking maps
 
-`lintMap` (`tenfold/dev/lint`) checks a map from its arrivals: transfers and events with commands that can't be
+`lintMap` (`tenfold-engine/dev/lint`) checks a map from its arrivals: transfers and events with commands that can't be
 reached on foot, transfers or touch events that can't be stepped on, and open edges with no transfer.
 `arrivalsOf(events, start)` gathers where each map is entered from (the start and the transfers' destinations), and
 `reachable(collision, width, height, from)` marks what can be reached on foot.
@@ -84,28 +84,28 @@ const problems = [...EVENTS.keys()].flatMap(id =>
   lintMap({ id, ...readMeta(id), events: EVENTS.get(id)!, arrivals: arrivals.get(id) ?? [] }));
 ```
 
-`tenfold/dev/debug` has small helpers for a [debug menu](debug.md): `flagsUsed`, `arrivalOf` and `findScene`.
+`tenfold-engine/dev/debug` has small helpers for a [debug menu](debug.md): `flagsUsed`, `arrivalOf` and `findScene`.
 
 ## Autotile
 
-`tenfold/dev/autotile` reads 47-piece (blob) autotile templates from a tileset's pixels and picks each tile's piece
+`tenfold-engine/dev/autotile` reads 47-piece (blob) autotile templates from a tileset's pixels and picks each tile's piece
 from its neighbors. `signature` gives a piece's shape, `readTemplate` reads a template and `pickBlob(template, mask)`
 picks. `seamError` measures how visible the seam between two pieces is. It takes images as `{ width, height, data }`
 (what `pngjs` or an `ImageData` gives).
 
 ## Music from code
 
-`tenfold/audio/synth` is a dependency-free synthesizer: waves (pulse, saw, triangle, supersaw, chorus, FM and noise),
+`tenfold-engine/audio/synth` is a dependency-free synthesizer: waves (pulse, saw, triangle, supersaw, chorus, FM and noise),
 filters, drums, reverb, echo and bit reduction. `wav16` turns a channel into 16-bit mono WAV.
 
-`tenfold/audio/compose` builds a whole song from a score: melody, chords and style per section. Bass, drums, arpeggios
+`tenfold-engine/audio/compose` builds a whole song from a score: melody, chords and style per section. Bass, drums, arpeggios
 and pads come from the style, and a `Kit` picks the timbres (the same song in 8 bits or in high definition). `render`
 returns both channels with `loopStart` and `loopEnd`, and whatever sounds after the loop end is added to the start, so
 the loop has no seam.
 
 ```ts
-import { render, type Song, type Kit } from 'tenfold/audio/compose';
-import { wav16 } from 'tenfold/audio/synth';
+import { render, type Song, type Kit } from 'tenfold-engine/audio/compose';
+import { wav16 } from 'tenfold-engine/audio/synth';
 
 const { L, R, loopStart, loopEnd } = render(SONG, KIT);
 fs.writeFileSync('left.wav', wav16(L));   // and 'right.wav' with R; ffmpeg joins and compresses them

@@ -1,12 +1,12 @@
 # Debug menu
 
-`debugMenu(kit, entries, options)` (`tenfold/ui/menus/debug`) is a list of entries your game builds (travel, jump to a
+`debugMenu(kit, entries, options)` (`tenfold-engine/ui/menus/debug`) is a list of entries your game builds (travel, jump to a
 point in the story, give items, flip switches…), with an info box at the top right. The cursor returns to the last
 entry used. It closes with cancel, with "Close" or with an entry that returns `'close'`.
 
 ```ts
-import { debugMenu, toggleEntry, buttonsEntry, fpsEntry, pickFrom, flagsMenu } from 'tenfold/ui/menus/debug';
-import { arrivalOf, flagsUsed } from 'tenfold/dev/debug';
+import { debugMenu, toggleEntry, buttonsEntry, fpsEntry, pickFrom, flagsMenu } from 'tenfold-engine/ui/menus/debug';
+import { arrivalOf, flagsUsed } from 'tenfold-engine/dev/debug';
 
 await debugMenu(ui.kit, [
   { name: 'Teleport to a map', run: async () => {
@@ -36,7 +36,7 @@ await debugMenu(ui.kit, [
 
 ## Helpers without Phaser
 
-`tenfold/dev/debug`:
+`tenfold-engine/dev/debug`:
 
 - `flagsUsed(events)`: every switch name the events read or write, sorted.
 - `arrivalOf(map, meta, events, start?)`: where to land when teleporting to a map: the arrival of a transfer into it

@@ -2,6 +2,16 @@
 
 Tenfold is at 0.x: minor versions may include breaking changes. Each version has its tag `v<version>`.
 
+## 0.8.1
+
+- The package is published on npm as **`tenfold-engine`** (`npm install --save-dev tenfold-engine`); `tenfold` was
+  taken. Imports become `tenfold-engine/battle/battle` and so on. A game can keep `tenfold/...` imports with an npm
+  alias: `"tenfold": "npm:tenfold-engine@^0.8.1"`.
+- `package.json` adds keywords, homepage, issues and the minimum Node version (20.19).
+- The guide's imports use `tenfold-engine/...`; the README explains installing from npm, from GitHub and with an alias.
+
+No code changes: seeded battles give the same results as in 0.8.0.
+
 ## 0.8.0
 
 **New**

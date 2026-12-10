@@ -2,7 +2,7 @@
 
 ## Map logic
 
-`MapWorld` (`tenfold/map/world`) is the map logic, without Phaser. You give it:
+`MapWorld` (`tenfold-engine/map/world`) is the map logic, without Phaser. You give it:
 
 - the collision (`MapMeta`);
 - the player's body;
@@ -27,13 +27,13 @@ What it does:
 
 ## Characters and input in Phaser
 
-`GridActor` (`tenfold/map/actor`) is a `GridBody` with a sprite, a shadow and depth by row. `SpriteLayout` changes the
+`GridActor` (`tenfold-engine/map/actor`) is a `GridBody` with a sprite, a shadow and depth by row. `SpriteLayout` changes the
 tile size and the frame sheet.
 
 `stepActor(scene, actor, dir, ms, { then })` takes the step. `then` runs in the same frame the step ends, so one step
 chains into the next without the player being free in between.
 
-`ActionInput` (`tenfold/input/actions`) groups keys by action. `DEFAULT_ACTIONS` are arrows and WASD, Z/Enter/Space,
+`ActionInput` (`tenfold-engine/input/actions`) groups keys by action. `DEFAULT_ACTIONS` are arrows and WASD, Z/Enter/Space,
 X/Escape and Shift.
 
 - `take('ok')` consumes a press. It isn't lost even if the key is released within the same frame, and keyboard
@@ -56,14 +56,14 @@ else if (dir && world.passable(player.x, player.y, dir, player)) {
 
 ## Helpers
 
-- `tenfold/map/grid`:
+- `tenfold-engine/map/grid`:
   - `DIRS`, `DELTA`, `REVERSE` and `dirToward`;
   - `edgeBlocked`: the per-side collision bits, for a bot that walks the map.
-- `tenfold/map/effects`: `fadeOut` and `fadeIn` as promises, and `followCamera`.
+- `tenfold-engine/map/effects`: `fadeOut` and `fadeIn` as promises, and `followCamera`.
 
 ## Maps without Tiled
 
-With `tenfold/map/codemap`, each row is a string and each character a tile. The legend says which tile goes on each
+With `tenfold-engine/map/codemap`, each row is a string and each character a tile. The legend says which tile goes on each
 layer, whether it blocks, whether it is a counter, and its region.
 
 - `parseCodeMap` returns the layers and the `MapMeta`. It has no Phaser, so it works in tests and bots.
