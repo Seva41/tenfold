@@ -40,7 +40,19 @@ textStyleProto.syncShadow = function (this: Phaser.GameObjects.TextStyle, contex
   context.shadowBlur = 0;
 };
 
-// Píxeles nítidos al ampliar el lienzo: Phaser prueba seis valores de `image-rendering` de distintos navegadores y Firefox
+// Posiciones en píxeles enteros también con zoom. Con `roundPixels` (que `pixelArt` prende), Phaser decide por objeto con
+// `vertexRoundMode`, y el de fábrica ('safeAuto') solo redondea lo que no queda escalado ni girado en pantalla: con una
+// cámara con zoom o una imagen ampliada en una posición con decimales no redondea nada, y sus columnas de píxeles salían
+// disparejas (un retrato de diálogo). Aquí 'safeAuto' redondea todo cuando la cámara lo pide (como 'fullAuto', y como
+// hacía Phaser 3 con `roundPixels`); los demás modos no cambian.
+const objectProto = Phaser.GameObjects.GameObject.prototype;
+const willRoundVertices = objectProto.willRoundVertices;
+objectProto.willRoundVertices = function (this: Phaser.GameObjects.GameObject, camera: Phaser.Cameras.Scene2D.Camera, onlyTranslated: boolean) {
+  if (this.vertexRoundMode === 'safeAuto') return camera.roundPixels;
+  return willRoundVertices.call(this, camera, onlyTranslated);
+};
+
+// Píxeles nítidos al ampliar el lienzo: Phaser prueba siete valores de `image-rendering` de distintos navegadores y Firefox
 // anota como error los que no conoce. Chromium y Firefox entienden `pixelated`.
 Phaser.Display.Canvas.CanvasInterpolation.setCrisp = (canvas: HTMLCanvasElement) => {
   canvas.style.imageRendering = 'pixelated';

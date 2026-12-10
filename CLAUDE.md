@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Tenfold Engine: motor de RPG por turnos en 2D (TypeScript + Phaser 3). Todo (código, comentarios, documentación) va en
+Tenfold Engine: motor de RPG por turnos en 2D (TypeScript + Phaser 4). Todo (código, comentarios, documentación) va en
 español. Guía de uso en `README.md`.
 
 - Nada de `src/` importa de afuera salvo Phaser y otros archivos del motor (`tests/limite.test.ts`). Lo que cambia de

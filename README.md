@@ -1,6 +1,6 @@
 # Tenfold Engine
 
-Motor de RPG por turnos en 2D, en TypeScript sobre Phaser 3. Nació dentro de un juego y se separó para llevarlo a otros
+Motor de RPG por turnos en 2D, en TypeScript sobre Phaser 4. Nació dentro de un juego y se separó para llevarlo a otros
 proyectos: lo propio de cada juego (datos, historia, escenas) queda en el juego y entra al motor por configuración.
 
 Logo: `brand/logo.svg` (y PNG de 512, 256, 128 y 64 px), un abanico de diez pliegues. Se regenera con
@@ -21,7 +21,7 @@ Cada archivo de `src/` se importa por su ruta, sin extensión: `tenfold/battle/b
 | `audio/` | Música por zonas con loops, retomar donde iba, tope de memoria y efectos, con Web Audio (`sound.ts`) | no |
 | `platform/` | Ajustes guardados en `localStorage` y revisados al leerlos (`settings.ts`); pantalla completa en el navegador y en Electron (`fullscreen.ts`) | no |
 | `input/` | Mando como teclas sintéticas, con el estilo de botones de cada marca (`gamepad.ts`); puntero que se esconde (`pointer.ts`) | no |
-| `render/` | Botones dibujados en los textos (`glyphs.ts`), texto con color y botones (`richtext.ts`), arcos más baratos y altura de textos para Phaser (`graphics.ts`, `arcs.ts`, `textmetrics.ts`), tope de fps (`framerate.ts`) y contador de fps (`fps.ts`) | sí |
+| `render/` | Botones dibujados en los textos (`glyphs.ts`), texto con color y botones (`richtext.ts`), arcos más baratos, altura de textos y píxeles enteros con zoom para Phaser (`graphics.ts`, `arcs.ts`, `textmetrics.ts`), tope de fps (`framerate.ts`) y contador de fps (`fps.ts`) | sí |
 
 ## Instalar
 
@@ -29,8 +29,8 @@ Se usa como código fuente TypeScript (no trae build): el bundler del juego lo c
 
 ```json
 "devDependencies": {
-  "phaser": "^3.90.0",
-  "tenfold": "github:Seva41/tenfold#v0.1.0"
+  "phaser": "^4.2.1",
+  "tenfold": "github:Seva41/tenfold#v0.2.0"
 }
 ```
 
