@@ -405,7 +405,8 @@ To test changes in a game at the same time, link the engine from the game with
 version bumps `version` in `package.json`, gets the tag `v<version>` and is published on npm (`npm publish`); the game
 then updates its own `package.json`.
 
-GitHub Actions runs the same checks on every push and pull request (`.github/workflows/ci.yml`). Each version records
+GitHub Actions runs the same checks on every push and pull request (`.github/workflows/ci.yml`). Each `v*` tag is also
+published to GitHub Packages as `@seva41/tenfold-engine`, so it shows in the repository's sidebar; install it from npm. Each version records
 its changes in `CHANGELOG.md`. Documentation is in English; source comments are in Spanish.
 
 ## Logo

@@ -5,6 +5,8 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+  # A mano (Actions → CI → Run workflow): vuelve a correr las pruebas y publica en GitHub Packages la versión de esa rama.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -35,3 +37,27 @@ jobs:
           name: example-shots
           path: example-shots/
           if-no-files-found: ignore
+
+  # Cada etiqueta v* se publica también en GitHub Packages, para que el paquete salga en el lateral del repo. Ese registro
+  # solo acepta nombres con el dueño delante: allí se llama @seva41/tenfold-engine (en npmjs.com sigue siendo
+  # tenfold-engine, que es el que se instala).
+  github-packages:
+    needs: check
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com
+          scope: '@seva41'
+      - name: Name for GitHub Packages
+        run: npm pkg set name=@seva41/tenfold-engine
+      - name: Publish
+        run: npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
