@@ -1,100 +1,105 @@
-# Menús
+# Menus
 
-`tenfold/ui/menus/*` trae los menús que casi todo RPG necesita, armados con el `UiKit` y su tema. Cada uno es una
-función que recibe el kit y un **store**: un objeto con lo que el menú lee de tu juego y lo que hace en él. El menú no
-sabe cómo guardas la partida; tu store se lo cuenta. Todos devuelven una promesa que se cumple cuando el jugador lo
-cierra, y dejan la escena como estaba.
+`tenfold/ui/menus/*` has the menus almost every RPG needs, built with the `UiKit` and its theme. Each one is a function
+that takes the kit and a **store**: an object with what the menu reads from your game and what it does in it. The menu
+doesn't know how you keep your save; your store tells it. They all return a promise that resolves when the player
+closes the menu, and leave the scene as it was.
 
-| Ruta | Función | Qué hace |
+| Path | Function | What it does |
 | --- | --- | --- |
-| `ui/menus/items` | `inventoryMenu(kit, store, { tab?, onTab? })` | Objetos en pestañas, con ícono, cantidad, etiqueta y detalle a la derecha. |
-| `ui/menus/equip` | `equipMenu(kit, store, quiero?)` | Equipo: caras del grupo arriba y un carrusel de tarjetas por espacio, con la diferencia en las estadísticas al pasar por cada una. |
-| `ui/menus/formation` | `formationMenu(kit, store)` | Formación: tarjetas del equipo activo y de la reserva; se elige una y después otra para cambiarlas de lugar. |
-| `ui/menus/shop` | `shopMenu(kit, productos, store)` | Tienda: lista con precio y cuántos tienes, el detalle y el oro; cada aceptar compra uno. |
-| `ui/menus/slots` | `saveMenu(kit, store)`, `loadMenu(kit, store)` | Ranuras de guardado (con confirmación al pisar una ocupada) y de carga (cargar o borrar). |
-| `ui/menus/options` | `optionsMenu(kit, filas, { title? })` | Ajustes en filas: barras, interruptores, valores que rotan y acciones. |
-| `ui/menus/name` | `nameInput(kit, { initial?, max? })` | El nombre del protagonista: con teclado se escribe; con mando, con un teclado en pantalla. |
-| `ui/menus/bestiary` | `bestiaryView(kit, store, { at? })` | Bestiario: lista con el avance, retrato y ficha de lo que se sabe. |
-| `ui/menus/travel` | `travelMap(kit, opciones)` | El mapa del mundo con niebla sobre lo no recorrido, los lugares visitados y dónde está el equipo. |
-| `ui/menus/credits` | `rollCredits(kit, líneas, { style })` | Créditos que suben solos; aceptar los acelera y cancelar los corta. |
+| `ui/menus/items` | `inventoryMenu(kit, store, { tab?, onTab? })` | Items in tabs, with icon, count, tag and details on the right. |
+| `ui/menus/equip` | `equipMenu(kit, store, wanted?)` | Equipment: the party's faces on top and a carousel of cards per slot, showing the stat difference as you move over each one. |
+| `ui/menus/formation` | `formationMenu(kit, store)` | Formation: cards for the active party and the reserve; pick one and then another to swap them. |
+| `ui/menus/shop` | `shopMenu(kit, products, store)` | Shop: a list with price and how many you own, the details and the gold; each accept buys one. |
+| `ui/menus/slots` | `saveMenu(kit, store)`, `loadMenu(kit, store)` | Save slots (confirming before overwriting a used one) and load slots (load or delete). |
+| `ui/menus/options` | `optionsMenu(kit, rows, { title? })` | Settings in rows: sliders, toggles, cycling values and actions. |
+| `ui/menus/name` | `nameInput(kit, { initial?, max? })` | The hero's name: typed with a keyboard; with a gamepad, on an on-screen keyboard. |
+| `ui/menus/bestiary` | `bestiaryView(kit, store, { at? })` | Bestiary: a list with progress, a portrait and a card with what is known. |
+| `ui/menus/travel` | `travelMap(kit, options)` | The world map with fog over what hasn't been explored, the places visited and where the party is. |
+| `ui/menus/credits` | `rollCredits(kit, lines, { style })` | Credits that scroll by themselves; accept speeds them up and cancel stops them. |
+| `ui/menus/title` | `titleMenu(kit, store, options?)`, `confirmLeave(kit, store)` | The title menu, and the question before returning to the title with unsaved progress. See [Title](title-splash-ambient.md#title). |
+| `ui/menus/debug` | `debugMenu(kit, entries, options?)` and ready-made entries | A debug menu. See [Debug menu](debug.md). |
 
-## Objetos
+## Items
 
 ```ts
 import { inventoryMenu } from 'tenfold/ui/menus/items';
 
 await inventoryMenu(ui.kit, {
   tabs: [
-    { name: 'Objetos', ids: () => consumibles(), empty: 'No tienes objetos.', ok: 'usar' },
-    { name: 'Clave', ids: () => clave(), empty: 'Nada por ahora.', ok: 'ver' },
+    { name: 'Items', ids: () => consumables(), empty: 'You have no items.', ok: 'use' },
+    { name: 'Key', ids: () => keyItems(), empty: 'Nothing for now.', ok: 'view' },
   ],
-  count: id => partida.items[id] ?? 0,
-  name: id => OBJETOS[id].name,
-  color: id => (OBJETOS[id].key ? '#ffd25e' : '#ffffff'),
-  detail: id => ({ kind: 'Consumible', text: OBJETOS[id].desc }),
-  use: async id => { /* elegir a quién y aplicarlo */ },
+  count: id => save.items[id] ?? 0,
+  name: id => ITEMS[id].name,
+  color: id => (ITEMS[id].key ? '#ffd25e' : '#ffffff'),
+  detail: id => ({ kind: 'Consumable', text: ITEMS[id].desc }),
+  use: async id => { /* pick a target and apply it */ },
 });
 ```
 
-Opcionales: `dim` (apagado), `tag` (etiqueta corta a la derecha), `showCount` e `icon(id, x, y, escala)`. Al volver
-de `use` el menú se rehace, porque lo que hay puede haber cambiado.
+Optional: `dim` (greyed out), `tag` (a short tag on the right), `showCount` and `icon(id, x, y, scale)`. When `use`
+returns, the menu is rebuilt, because what you have may have changed.
 
-## Equipo y formación
+## Equipment and formation
 
-`equipMenu` necesita saber quién se equipa (`members`), los espacios (`slots`), qué estadísticas se muestran
-(`stats`), qué cabe en cada espacio (`options`, con `null` para «Nada»), qué lleva puesto (`worn`), cómo quedan sus
-estadísticas con otro objeto (`statsOf(quién, { slot, item })`), cuánto vale un objeto para la flecha ▲/▼ (`score`) y
-cómo se pone (`equip`). Textos, caras, íconos y colores se pasan aparte. El tercer argumento abre con un objeto ya
-resaltado, para ir al equipo desde el inventario.
+`equipMenu` needs to know:
 
-`formationMenu` cambia en el lugar las listas `party` y `reserve` del store. `fixed` dice quién no se mueve (el
-protagonista) y `hidden`, quién no se lista. `formationSwap` es la regla del cambio sin Phaser, por si la quieres
-probar.
+- who equips (`members`), the slots (`slots`) and which stats are shown (`stats`);
+- what fits each slot (`options`, with `null` for "Nothing") and what is worn (`worn`);
+- how the stats look with another item (`statsOf(who, { slot, item })`);
+- how much an item is worth for the ▲/▼ arrow (`score`) and how to put it on (`equip`).
 
-## Tienda y ranuras
+Texts, faces, icons and colors are passed separately. The third argument opens with an item already highlighted, to go
+to equipment from the inventory.
+
+`formationMenu` changes the store's `party` and `reserve` lists in place. `fixed` says who doesn't move (the hero) and
+`hidden`, who isn't listed. `formationSwap` is the swap rule without Phaser, in case you want to test it.
+
+## Shop and slots
 
 ```ts
-await shopMenu(ui.kit, [{ id: 'pocion', price: 30 }, { id: 'espada', price: 120 }], {
-  gold: () => partida.gold, name: id => OBJETOS[id].name, owned: id => partida.items[id] ?? 0,
-  detail: id => OBJETOS[id].desc, buy: (id, precio) => { partida.gold -= precio; partida.gainItem(id, 1); },
+await shopMenu(ui.kit, [{ id: 'potion', price: 30 }, { id: 'sword', price: 120 }], {
+  gold: () => save.gold, name: id => ITEMS[id].name, owned: id => save.items[id] ?? 0,
+  detail: id => ITEMS[id].desc, buy: (id, price) => { save.gold -= price; save.gainItem(id, 1); },
 });
 
 const n = await saveMenu(ui.kit, {
   manual: [1, 2, 3], autosave: 0,
-  info: n => ranuras.info(n),       // { label } o null si está vacía
-  latest: () => ranuras.latest(),
-  save: n => ranuras.save(n, partida.toJSON()),
+  info: n => slots.info(n),       // { label }, or null if empty
+  latest: () => slots.latest(),
+  save: n => slots.save(n, save.toJSON()),
 });
 ```
 
-`loadMenu` usa el mismo store con `remove` para borrar; devuelve la ranura elegida o -1.
+`loadMenu` uses the same store with `remove` to delete; it returns the chosen slot or -1.
 
-## Opciones
+## Options
 
-Las filas se arman con ayudantes y el menú solo las recorre:
+Rows are built with helpers and the menu only walks through them:
 
 ```ts
 import { optionsMenu, rangeRow, toggleRow, cycleRow, resetRow, backRow } from 'tenfold/ui/menus/options';
 
 await optionsMenu(ui.kit, [
-  rangeRow(ui.kit, 'Música', 'Volumen de la música.', () => ajustes.data.music, v => ajustes.set('music', v)),
-  toggleRow(ui.kit, 'Correr siempre', '{run} hace caminar.', () => ajustes.data.run, v => ajustes.set('run', v)),
-  cycleRow(ui.kit, 'Límite de fps', '', [0, 30, 60], () => ajustes.data.fps, v => ajustes.set('fps', v), v => (v ? String(v) : 'Libre')),
-  resetRow(ui.kit, () => ajustes.reset()),
+  rangeRow(ui.kit, 'Music', 'Music volume.', () => settings.data.music, v => settings.set('music', v)),
+  toggleRow(ui.kit, 'Always run', '{run} makes you walk.', () => settings.data.run, v => settings.set('run', v)),
+  cycleRow(ui.kit, 'Fps limit', '', [0, 30, 60], () => settings.data.fps, v => settings.set('fps', v), v => (v ? String(v) : 'Off')),
+  resetRow(ui.kit, () => settings.reset()),
   backRow(),
 ]);
 ```
 
-`actionRow(nombre, ayuda, ok, valor?)` es una fila que hace algo al aceptar; si `ok` devuelve `true`, el menú se cierra.
+`actionRow(name, help, ok, value?)` is a row that does something on accept; if `ok` returns `true`, the menu closes.
 
-## Nombre, bestiario, mapa de viaje y créditos
+## Name, bestiary, travel map and credits
 
-- `nameInput` devuelve el nombre escrito. `typing(on)` avisa al empezar y terminar, para que tus atajos (silenciar con
-  M, por ejemplo) no cuenten mientras se escribe. `NAME_ROWS` son las filas del teclado en pantalla.
-- `bestiaryView` lee un `BestiaryStore`: cuántas entradas hay, cada fila (`entry`), el avance (`progress`) y la ficha
-  del resaltado (`detail`: líneas junto al retrato y filas a todo el ancho). [`createBestiary`](sistemas.md#bestiario)
-  lleva la cuenta; el store solo la traduce a texto.
-- `travelMap` dibuja una textura del mapa del mundo (`mapTexture` la arma desde un mapa de Tiled) con niebla sobre lo
-  que no está en `seen`. `nearestWalkable` y `revealed` descubren también las casillas que no se pisan (agua,
-  montañas) junto a las que sí. `under` y `over` dibujan lo propio de tu juego (una estrella en un lugar, un islote).
-- `rollCredits` recibe líneas `[estilo, texto]` o `'gap'`, y `style(estilo)` da el tamaño y el color de cada estilo.
+- `nameInput` returns the typed name. `typing(on)` is called when typing starts and ends, so your shortcuts (muting
+  with M, for example) don't fire while typing. `NAME_ROWS` are the rows of the on-screen keyboard.
+- `bestiaryView` reads a `BestiaryStore`: how many entries there are, each row (`entry`), the progress (`progress`)
+  and the highlighted one's card (`detail`: lines next to the portrait and full-width rows).
+  [`createBestiary`](systems.md#bestiary) keeps the count; the store only turns it into text.
+- `travelMap` draws a world map texture (`mapTexture` builds it from a Tiled map) with fog over what isn't in `seen`.
+  `nearestWalkable` and `revealed` also uncover the tiles you can't walk on (water, mountains) next to the ones you
+  can. `under` and `over` draw your game's own things (a star on a place, an islet).
+- `rollCredits` takes `[style, text]` lines or `'gap'`, and `style(style)` gives each style's size and color.

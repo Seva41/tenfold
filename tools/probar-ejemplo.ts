@@ -1,23 +1,23 @@
-// Juega el ejemplo básico en Chromium sin interfaz y guarda capturas: partida nueva, cofre, compañero que se une, bloque
-// sobre la losa, la casa (descanso y guardado), el menú y el combate contra el jefe. Avisa si algo no pasó o si la página
-// tuvo errores. Uso: npx tsx tools/probar-ejemplo.ts [carpeta]
-import fs from 'node:fs';
-import path from 'node:path';
-import { chromium } from 'playwright';
-import { createServer } from 'vite';
+// Juega el ejemplo básico en Chromium sin interfaz y guarda capturas: la presentación, el título, partida nueva, cofre,
+// compañero que se une, bloque sobre la losa, la casa (descanso y guardado), el menú, la depuración, el combate contra
+// el jefe y Continuar desde el título. Avisa si algo no pasó o si la página tuvo errores.
+// Uso: npx tsx tools/probar-ejemplo.ts [carpeta]
+import { openGame } from '../node/capture';
 
 const out = process.argv[2] ?? 'ejemplo-capturas';
-fs.mkdirSync(out, { recursive: true });
-const server = await createServer({ root: 'examples/basico', server: { port: 5301, strictPort: true, hmr: false }, logLevel: 'error' });
-await server.listen();
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
-const errors: string[] = [];
-page.on('pageerror', e => errors.push(String(e)));
-page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-await page.addInitScript(() => localStorage.clear());
-await page.goto('http://localhost:5301/?semilla=7');
-await page.waitForFunction(() => (window as any).ejemplo?.interfaz()?.kit, null, { timeout: 15000 });
+const opts = { root: 'examples/basico', port: 5301, path: '/?semilla=7', width: 960, height: 540, out, consoleErrors: true };
+
+// La presentación solo sale para un jugador (con Playwright se salta): se mira aparte.
+{
+  const g = await openGame({ ...opts, asPlayer: true });
+  await g.wait(1200);
+  await g.shot('00-presentacion');
+  await g.close();
+}
+
+const juego = await openGame({ ...opts, storage: {} });
+const { page, errors } = juego;
+await juego.until(() => (window as any).ejemplo?.interfaz()?.kit);
 
 const fallas: string[] = [];
 const check = (ok: boolean, msg: string) => { console.log(`${ok ? 'OK  ' : 'FALLA'} ${msg}`); if (!ok) fallas.push(msg); };
@@ -25,9 +25,11 @@ const estado = () => page.evaluate(() => { const p = (window as any).ejemplo.par
 const tecla = async (k: string, veces = 1, ms = 260) => { for (let i = 0; i < veces; i++) { await page.keyboard.press(k, { delay: 40 }); await page.waitForTimeout(ms); } };
 const caminar = async (pasos: string) => { for (const p of pasos) await tecla({ U: 'ArrowUp', D: 'ArrowDown', L: 'ArrowLeft', R: 'ArrowRight' }[p]!, 1, 280); };
 let n = 0;
-const foto = async (nombre: string) => { await page.screenshot({ path: path.join(out, `${String(++n).padStart(2, '0')}-${nombre}.png`) }); };
+const foto = (nombre: string) => juego.shot(`${String(++n).padStart(2, '0')}-${nombre}`);
 
 await page.waitForTimeout(600);
+await foto('titulo');
+await tecla('Enter', 1, 800);                                   // Nueva partida (sin partida guardada, es la primera)
 await foto('inicio');
 await tecla('Enter', 1, 500);                                   // cierra el aviso de controles
 await page.waitForFunction(() => (window as any).ejemplo.mapa(), null, { timeout: 10000 });
@@ -59,6 +61,11 @@ await tecla('ArrowDown', 3, 200); await tecla('Enter', 1, 1500);
 await tecla('Escape', 1, 400);
 check(await page.evaluate(() => !!localStorage.getItem('tenfold-ejemplo.1')), 'el menú guarda la partida');
 
+// Depuración (F9): se abre y se cierra sin tocar la partida.
+await tecla('F9', 1, 500); await foto('depuracion');
+check(await page.evaluate(() => !!(window as any).ejemplo.mapa()?.busy), 'F9 abre la depuración');
+await tecla('Escape', 1, 400);
+
 // La casa: volver a la puerta (4,4) y descansar en la cama.
 await page.evaluate(() => (window as any).ejemplo.mapa().transferTo(1, 4, 5, 'up'));
 await page.waitForTimeout(700);
@@ -86,7 +93,14 @@ check(await page.evaluate(() => (window as any).ejemplo.partida().foes.slime_rey
 await tecla('Escape', 1, 400); await tecla('ArrowDown', 2, 200); await tecla('Enter', 1, 600); await foto('bestiario');
 await tecla('Escape', 1, 400); await tecla('Escape', 1, 400);
 
+// Continuar: con la partida guardada, el título la ofrece primero y la carga.
+await page.reload();
+await juego.until(() => (window as any).ejemplo?.interfaz()?.kit);
+await page.waitForTimeout(800);
+await foto('titulo-continuar');
+await tecla('Enter', 1, 500); await tecla('Enter', 1, 500); await tecla('Enter', 1, 1000);   // Continuar, ranura 1, Cargar
+check(await page.evaluate(() => !!(window as any).ejemplo.mapa() && (window as any).ejemplo.partida().party.includes('leo')), 'Continuar carga la partida guardada');
+
 check(!errors.length, `sin errores de página${errors.length ? ': ' + errors.join(' | ') : ''}`);
-await browser.close();
-await server.close();
+await juego.close();
 if (fallas.length) process.exit(1);

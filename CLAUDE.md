@@ -1,13 +1,15 @@
 # CLAUDE.md
 
-Tenfold Engine: motor de RPG por turnos en 2D (TypeScript + Phaser 4). Todo (código, comentarios, documentación) va en
-español. Presentación en `README.md`; guía por tema en `docs/` (índice en `docs/README.md`); cambios por versión en
-`CHANGELOG.md`. Un módulo nuevo o un cambio de API se anota en los tres.
+Tenfold Engine: motor de RPG por turnos en 2D (TypeScript + Phaser 4). El código y sus comentarios van en español; la
+documentación (`README.md`, `docs/` y `CHANGELOG.md`) va en inglés. Presentación en `README.md`; guía por tema en
+`docs/` (índice en `docs/README.md`); cambios por versión en `CHANGELOG.md`. Un módulo nuevo o un cambio de API se
+anota en los tres.
 
 - Nada de `src/` importa de afuera salvo Phaser y otros archivos del motor (`tests/limite.test.ts`). Lo que cambia de
   un juego a otro entra por configuración o parámetro, nunca por una importación. Los comentarios no nombran un juego
   en particular: el repo es público y los juegos que lo usan pueden ser privados.
-- Se publica como TypeScript sin build: `exports` en `package.json` lleva `tenfold/<ruta>` a `src/<ruta>.ts`. Un juego
+- Se publica como TypeScript sin build: `exports` en `package.json` lleva `tenfold/<ruta>` a `src/<ruta>.ts`,
+  `tenfold/node/<ruta>` a `node/<ruta>.ts` y `tenfold/desktop/*` a `desktop/`. Un juego
   lo instala desde GitHub fijado a una etiqueta; cada cambio que un juego necesite sube `version` y lleva su etiqueta
   `v<versión>`.
 - El combate es determinista con semilla: un cambio que no debería tocar el balance tiene que dejar idéntica la salida
@@ -17,11 +19,16 @@ español. Presentación en `README.md`; guía por tema en `docs/` (índice en `d
   ahí, no como constante; `bestiary`, `auto` y `gauntlet`: bestiario, jugador automático y combates seguidos), `events/` (lenguaje e intérprete; `createInterpreter` para los comandos de un juego),
   `map/` (`grid` y `world` sin Phaser; `actor` y `effects` con Phaser), `rpg/` (estado de partida y curva de niveles),
   `save/` (ranuras y revisión de lo leído), `ui/` (diálogos, listas, elecciones y avisos con `UiKit`; tema y teclas
-  de los menús; `ui/battle`, combate por menús; `ui/menus/*`, menús completos sobre un store; `ui/card`, `ui/zone`),
-  `scenes/` (`GridMapScene`, `UiScene`, `TurnBattleScene` y `SplashScene` para extender con ganchos, `createHost`),
+  de los menús; `ui/battle`, combate por menús; `ui/menus/*`, menús completos sobre un store; `ui/card`, `ui/zone`;
+  `ui/menus/title` y `ui/menus/debug`: menú del título y de depuración),
+  `scenes/` (`GridMapScene`, `UiScene`, `TurnBattleScene`, `SplashScene` y `TitleScene` para extender con ganchos,
+  `createHost`),
   `text/` (`locale`: textos del motor en español e inglés, `uiText`), `audio/` (`synth` y `compose`: música por
-  código), `platform/`, `input/`, `render/`, `dev/` (herramientas: `walker`, `lint`, `autotile`; sin `fs`: reciben
-  los datos) y `engine.ts` (`ENGINE_NAME`). `map/codemap` arma mapas escritos con
+  código), `platform/` (`desktop`: el puente de la app de escritorio), `input/`, `render/`, `dev/` (herramientas:
+  `walker`, `lint`, `autotile`, `debug`; sin `fs`: reciben los datos) y `engine.ts` (`ENGINE_NAME`). Fuera de `src/`:
+  `node/` (herramientas que sí usan Node: `capture`, con Vite y Playwright como dependencias opcionales; no entran a
+  `tests/limite.test.ts`) y `desktop/` (plantilla de Electron en CommonJS: `main.cjs` y `preload.cjs`, que un juego
+  copia; el preload con sandbox no puede cargar otros módulos). `map/codemap` arma mapas escritos con
   caracteres. Lo que no usa Phaser tiene que poder correr en Node (simuladores, bots).
 - Un texto que ve el jugador va en `text/locale.ts`, en las dos tablas (`ES` y `EN`; `tests/menus.test.ts` revisa que
   tengan las mismas claves). Los del combate sin Phaser van en `battle/rules.ts` (`DEFAULT_TEXT` y `EN_TEXT`).

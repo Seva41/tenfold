@@ -28,6 +28,6 @@ describe('texto con códigos', () => {
   it('agrega los signos de apertura que faltan', () => {
     expect(openingMarks('Hola! Que fue eso?')).toBe('¡Hola! ¿Que fue eso?');
     expect(openingMarks('¡Ya estaba!')).toBe('¡Ya estaba!');
-    expect(openingMarks('Mr. Panda dice hola!')).toBe('¡Mr. Panda dice hola!');
+    expect(openingMarks('El Sr. Pérez dice hola!')).toBe('¡El Sr. Pérez dice hola!');
   });
 });

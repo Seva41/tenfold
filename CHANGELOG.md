@@ -1,95 +1,131 @@
-# Cambios
+# Changelog
 
-Tenfold está en 0.x: entre versiones menores puede haber cambios incompatibles. Cada versión lleva su etiqueta
-`v<versión>`.
+Tenfold is at 0.x: minor versions may include breaking changes. Each version has its tag `v<version>`.
+
+## 0.7.0
+
+**New**
+
+- `scenes/title`: `TitleScene`, an abstract title scene.
+  - It draws the background, the game's name and version, and the title menu.
+  - Your game gives it the `UiKit`, a store with its saves, and `start(slot)`.
+  - Hooks: `queueAssets`, `draw`, `onOpen` and `openUi`.
+- `ui/menus/title`:
+  - `titleMenu`: Continue, New game, Options, Credits and Quit. It asks before replacing an autosave with progress no
+    slot has, and says so when a slot can't be read.
+  - `confirmLeave`: Save, Leave without saving or Cancel before returning to the title.
+- `ui/menus/debug`: `debugMenu`, a debug menu with an info box.
+  - Ready-made entries: `toggleEntry`, `buttonsEntry` (which gamepad the texts show) and `fpsEntry`.
+  - `pickFrom` and `flagsMenu` (every switch, flipped with accept).
+- `dev/debug` (without Phaser): `flagsUsed`, `arrivalOf` (where to land when teleporting) and `findScene` (the
+  cutscene that contains a line, to replay it).
+- `platform/desktop`: `isDesktop`, `canQuit` and `quitGame`, for the desktop app's bridge.
+- `node/capture`: `openGame` starts Vite and Chromium with Playwright to play the game from a script and take
+  screenshots (`press`, `keys`, `hold`, `until`, `shot`). With `storage` (saves and settings before the first load)
+  and `asPlayer` (scenes skipped in tests, like the splash, show). `parseArgs` reads a tool's arguments.
+- `desktop/`: an Electron template (`createDesktopApp` and its preload).
+  - The game is served from `app://game/`, with sandbox, `contextIsolation` and no navigation.
+  - It denies every permission except fullscreen and allows a single instance.
+  - The bridge gives the game the window's fullscreen and quitting.
+- `uiText` adds the `title` and `debug` groups, in Spanish and English.
+- `package.json`: exports `tenfold/node/*` and `tenfold/desktop/*`. Playwright and Vite are optional peer
+  dependencies.
+- The example adds a title with Continue and a debug menu on F9 (teleport, no random battles, heal, gold, fps), and
+  its check loads a saved game.
+- The README and the guide in `docs/` are now in English, with new pages for the debug menu and the desktop app.
+
+**Changed**
+
+- Guide pages were renamed to English (`combate.md` → `battles.md`, and so on).
+
+**No behavior changes**: seeded battles give the same results as in 0.6.0.
 
 ## 0.6.0
 
-**Nuevo**
+**New**
 
-- `scenes/battle`: `TurnBattleScene`, una escena de combate dibujada.
-  - Muestra el orden de turnos, las tarjetas del equipo, la barra de comandos con íconos, la barra de jefe con fases,
-    las placas con escudo y debilidades, la ficha de estado y la pantalla de victoria.
-  - El arte, los sonidos, los efectos y los tutoriales van en ganchos.
-  - `BattleSceneConfig` y `scaleConfig` la llevan a otros tamaños de pantalla.
-- `ui/menus/*`: menús completos sobre un store con los datos del juego.
-  - Objetos, equipo, formación y tienda.
-  - Ranuras de guardar y cargar, y opciones con filas de barra, interruptor, ciclo y acción.
-  - Nombre con teclado en pantalla.
-  - Bestiario, mapa de viaje con niebla y créditos.
-- `ui/card` (`infoCard`, fichas de tutorial) y `ui/zone` (`ZoneBanner`, el nombre de la zona al entrar).
+- `scenes/battle`: `TurnBattleScene`, a drawn battle scene.
+  - It shows the turn order, the party cards, the command bar with icons, the boss bar with phases, plates with
+    shield and weaknesses, the status screen and the victory screen.
+  - Art, sounds, effects and tutorials go in hooks.
+  - `BattleSceneConfig` and `scaleConfig` scale it to other screen sizes.
+- `ui/menus/*`: full menus over a store with the game's data.
+  - Items, equipment, formation and shop.
+  - Save and load slots, and options with slider, toggle, cycle and action rows.
+  - Naming with an on-screen keyboard.
+  - Bestiary, travel map with fog, and credits.
+- `ui/card` (`infoCard`, tutorial cards) and `ui/zone` (`ZoneBanner`, the zone name on arrival).
 - `UiKit`:
-  - nuevos métodos `ask`, `okOrCancel`, `wait`, `shade`, `keyLabel`, `rich`, `para`, `bar` y `sound`;
-  - el tema suma colores (`faint`, `body`, `soft`, `good`, `bad`, `info`), rellenos (`fill`), `shade` y los sonidos
-    `error` y `done`.
-- `text/locale`: los textos del motor en español y en inglés (`uiText`, `setLocale`, con cambios sueltos encima).
-- Textos del combate en inglés:
-  - `EN_TEXT` y `EN_STATUSES` en `battle/rules`;
-  - `MENU_BATTLE_TEXT_EN` y `describeEventEn` en `ui/battle`.
-- `battle/bestiary`: `createBestiary` lleva la cuenta de lo visto, lo vencido y lo descubierto de cada enemigo, y el
-  avance.
-- `battle/auto`: `autoAction`, un jugador automático para simular y equilibrar.
-- `battle/gauntlet`: `runGauntlet`, combates seguidos con banca.
-- `battle/battle`: `battleCatalog()` devuelve el catálogo vigente.
-- `map/ambient`: entorno animado.
-  - Agua, lava y veneno.
-  - Hojas, mariposas, clima y nubes.
-- `scenes/splash`: `SplashScene`, la pantalla de presentación, y el sello del motor `madeWith`.
-- `engine`: `ENGINE_NAME`, sin Phaser.
-- Herramientas:
-  - `dev/walker`: un recorrido automático de la historia;
-  - `dev/lint`: la revisión de mapas;
-  - `dev/autotile`: autotile de 47 piezas;
-  - `audio/synth` y `audio/compose`: música por código.
-- El ejemplo suma la presentación, la escena de combate, los menús de objetos, formación y bestiario, y el nombre de
-  la zona.
-- La guía pasa del README a `docs/`, un archivo por tema.
+  - new methods `ask`, `okOrCancel`, `wait`, `shade`, `keyLabel`, `rich`, `para`, `bar` and `sound`;
+  - the theme adds colors (`faint`, `body`, `soft`, `good`, `bad`, `info`), fills (`fill`), `shade`, and the
+    `error` and `done` sounds.
+- `text/locale`: the engine's texts in Spanish and English (`uiText`, `setLocale`, with partial changes on top).
+- Battle texts in English:
+  - `EN_TEXT` and `EN_STATUSES` in `battle/rules`;
+  - `MENU_BATTLE_TEXT_EN` and `describeEventEn` in `ui/battle`.
+- `battle/bestiary`: `createBestiary` keeps track of what was seen, defeated and discovered about each enemy, and the
+  progress.
+- `battle/auto`: `autoAction`, an automatic player for simulating and balancing.
+- `battle/gauntlet`: `runGauntlet`, back-to-back battles with a bench.
+- `battle/battle`: `battleCatalog()` returns the current catalog.
+- `map/ambient`: animated surroundings.
+  - Water, lava and poison.
+  - Leaves, butterflies, weather and clouds.
+- `scenes/splash`: `SplashScene`, the splash screen, and the engine's seal `madeWith`.
+- `engine`: `ENGINE_NAME`, without Phaser.
+- Tools:
+  - `dev/walker`: an automatic story walker;
+  - `dev/lint`: map checks;
+  - `dev/autotile`: 47-piece autotile;
+  - `audio/synth` and `audio/compose`: music from code.
+- The example adds the splash, the battle scene, the items, formation and bestiary menus, and the zone name.
+- The guide moves from the README to `docs/`, one file per topic.
 
-**Sin cambios de comportamiento**: los combates con semilla dan lo mismo que en 0.5.0.
+**No behavior changes**: seeded battles give the same results as in 0.5.0.
 
 ## 0.5.0
 
-- `scenes/map`: `GridMapScene`, escena de mapa por casillas para extender con ganchos.
-- `scenes/ui`: `UiScene` con el `UiKit`. `scenes/host`: `createHost` arma el `Host` de los eventos.
-- `ui/battle`: interfaz de combate por menús (`menuBattleIO`, `describeEvent`).
-- `map/codemap`: mapas escritos con caracteres (`parseCodeMap`, `drawCodeMap`).
-- Eventos: el comando `battle` lleva ramas `win`, `lose` y `escape`; `walkCmds` las recorre.
-- `framesToMs` sin error de redondeo.
-- `examples/basico`: un juego chico hecho solo con el motor (`npm run example`, `npm run example:check`).
+- `scenes/map`: `GridMapScene`, a tile map scene to extend with hooks.
+- `scenes/ui`: `UiScene` with the `UiKit`. `scenes/host`: `createHost` builds the events' `Host`.
+- `ui/battle`: a menu-driven battle interface (`menuBattleIO`, `describeEvent`).
+- `map/codemap`: maps written as characters (`parseCodeMap`, `drawCodeMap`).
+- Events: the `battle` command has `win`, `lose` and `escape` branches; `walkCmds` walks them.
+- `framesToMs` without rounding error.
+- `examples/basico`: a small game made only with the engine (`npm run example`, `npm run example:check`).
 
 ## 0.4.0
 
-- `ui/kit`: `UiKit` con diálogos por cuadros, listas con cursor, elecciones, confirmaciones y avisos.
-- `ui/keys`: teclas de los menús (`MenuInput`, `MENU_KEYS`).
-- `ui/theme`: el tema (`DEFAULT_THEME`, `resolveTheme`).
+- `ui/kit`: `UiKit` with dialogue in boxes, lists with a cursor, choices, confirmations and toasts.
+- `ui/keys`: menu keys (`MenuInput`, `MENU_KEYS`).
+- `ui/theme`: the theme (`DEFAULT_THEME`, `resolveTheme`).
 
 ## 0.3.0
 
-- Combate:
-  - reglas y textos configurables por juego o por combate (`battle/rules`, `DEFAULT_RULES`);
-  - elementos y estados abiertos;
-  - catálogo por combate y `new Battle({ ... })` con opciones con nombre.
-- Eventos:
-  - condiciones `gold`, `all`, `any` y `not`, y `checkCond`;
-  - `var` con `mul`, `div`, `mod` y `rand`;
-  - `loop` y `break`;
-  - `createInterpreter` con un manejador por comando.
-- Partida y progreso:
-  - `rpg/state` (`PartyState`, `RpgState`) y `rpg/progress` (`createProgression`);
-  - ranuras de guardado con caché y `dirtyTracker`;
-  - `save/sanitize` para revisar lo leído.
-- Mapa:
-  - `MapWorld`: paso, páginas vigentes, disparadores, bloques, losas, hielo y paseo;
-  - encuentros;
-  - `GridActor` y `stepActor`;
-  - fundidos y cámara;
-  - `ActionInput` con cola de toques.
+- Battles:
+  - rules and texts configurable per game or per battle (`battle/rules`, `DEFAULT_RULES`);
+  - open elements and status effects;
+  - catalog per battle, and `new Battle({ ... })` with named options.
+- Events:
+  - `gold`, `all`, `any` and `not` conditions, and `checkCond`;
+  - `var` with `mul`, `div`, `mod` and `rand`;
+  - `loop` and `break`;
+  - `createInterpreter` with a handler per command.
+- Save and progress:
+  - `rpg/state` (`PartyState`, `RpgState`) and `rpg/progress` (`createProgression`);
+  - save slots with a cache, and `dirtyTracker`;
+  - `save/sanitize` to check what was read.
+- Map:
+  - `MapWorld`: passability, current pages, triggers, blocks, plates, ice and wandering;
+  - encounters;
+  - `GridActor` and `stepActor`;
+  - fades and camera;
+  - `ActionInput` with a press queue.
 
 ## 0.2.0
 
 - Phaser 4.2.1.
-- Todo se dibuja en píxeles enteros también con zoom.
+- Everything is drawn on whole pixels, also with zoom.
 
 ## 0.1.0
 
-- Primera versión: el combate, los eventos, el texto, el sonido, los ajustes, el mando y los parches de Phaser.
+- First version: battles, events, text, sound, settings, gamepad and the Phaser patches.

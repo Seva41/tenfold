@@ -1,0 +1,74 @@
+# Battle scene
+
+`TurnBattleScene` (`tenfold/scenes/battle`) is a drawn battle scene, ready to extend. It plays a whole `Battle` and
+shows:
+
+- the enemies with their plates (HP, shield and weaknesses, with a question mark until discovered);
+- the boss bar with marks for its phases;
+- the turn order: what is left of the round and the first ones of the next;
+- the party cards, with HP, MP, status effects and when a fallen member gets up;
+- the command bar with icons, and the skill and item lists with tags (weak, break, element);
+- the target card and the status screen (allies and enemies, without spending the turn);
+- boss introductions, charged attacks, breaks, reinforcements and phase changes;
+- the victory screen with experience, gold, loot and levels.
+
+```ts
+import { TurnBattleScene, DEFAULT_BATTLE_CONFIG, scaleConfig, type BattleSceneData } from 'tenfold/scenes/battle';
+
+class Fight extends TurnBattleScene {
+  constructor() { super('fight'); }
+  protected override preloadArt() { this.load.spritesheet('foes', 'foes.png', { frameWidth: 32, frameHeight: 32 }); }
+  protected override foeArt(c: Combatant) { return { key: 'foes', frame: ART[c.id], w: 32, h: 32 }; }
+  protected override heroArt(c: Combatant) { return { key: 'chars', frame: ROW[c.id] * 12 + 4 }; }
+  protected override sfx(id: BattleSound) { audio.se(id); }
+}
+
+// To fight: the scene closes itself with a fade and calls `done`.
+const result = await new Promise<'win' | 'lose' | 'escape'>(done =>
+  game.scene.run('fight', { battle, done, rewards: () => save.applyVictory(battle) } satisfies BattleSceneData));
+game.scene.stop('fight');
+```
+
+Without `rewards` there is no victory screen. The scene doesn't touch the save: after the battle, your game copies
+what is left (HP, MP, items) into its state and records the bestiary.
+
+## Configuration
+
+`battleConfig` (a getter) gives the font, colors, the color of each element and status, enemy height by rank, where
+each member stands (`partyFeet`), the cards (`cardY`, `cardH`, `cardW` and `cardSlots`, how many fit), plate width and
+member scale. `DEFAULT_BATTLE_CONFIG` is designed for 1152×648; `scaleConfig(config, width, height)` scales it to
+another screen size. By default the scene already scales it to its own.
+
+```ts
+protected override get battleConfig() {
+  return { ...scaleConfig(DEFAULT_BATTLE_CONFIG, this.scale.width, this.scale.height), cardSlots: 2 };
+}
+```
+
+## Hooks
+
+Each hook is a protected method with a default behavior. Override only the ones you need.
+
+| Hook | What for |
+| --- | --- |
+| `preloadArt`, `prepareArt` | Loading the art, and building animations once loaded. |
+| `drawBackground` | The background (by default, a gradient). |
+| `foeArt(c)` | Texture, frame, animation and size of an enemy (`FoeArt`). Without art, a rectangle. |
+| `heroArt(c)`, `heroShadow(c, x, y)` | A member's sprite and its shadow. |
+| `cardFace(c, x, y)`, `turnIcon(c, x, y, side)` | A member's face on their card, and each combatant's icon in the turn order. |
+| `iconFrame(name)`, `skillIcon(skill)` | Icons for commands, elements and status effects. |
+| `shownLevel(c)` | The level shown (in case your game uses another scale). |
+| `elementName(el)`, `elementColor(el)` | Name and color of an element. |
+| `sfx(id)`, `victoryMusic()` | Sounds (`BattleSound`) and the victory screen music. |
+| `fxFor(use)`, `onUse(use)` | Which effect is drawn for each skill or item, and anything of your own when used. |
+| `lesson(id)`, `commandTour()` | Tutorials the first time something happens (`BattleLesson`) and the tour of the command bar. |
+| `roundLabel(round)`, `memberName(id)`, `heroName()` | Texts: the round, a member and the hero (`\N[1]`). |
+| `foeSlots(n, boss)` | Where each enemy stands. |
+| `shake(ms, strength)`, `key()` | Screen shake (in case the player turned it off) and where keys come from. |
+
+`lessonsOf(events, battle)` tells which lessons apply to what just happened, in case you want to show them outside the
+scene. `debugEnd()` leaves the enemies with no HP: the battle is won on the next turn (for a debug menu).
+
+The scene's texts (commands, tags, the status and victory screens) come from `uiText.battle` (see
+[Localization](localization.md)). Messages about what happens in battle still come from the rules (`rules.text`, in
+[Battles](battles.md)).

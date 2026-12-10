@@ -1,332 +1,402 @@
 <p align="center">
-  <img src="src/brand/logo-256.png" alt="Logo de Tenfold Engine: un abanico de diez pliegues" width="128" height="128">
+  <img src="src/brand/logo-256.png" alt="Tenfold Engine logo: a fan with ten folds" width="128" height="128">
 </p>
 
 <h1 align="center">Tenfold Engine</h1>
 
 <p align="center">
-  <strong>Motor de RPG por turnos en 2D, en TypeScript sobre Phaser 4.</strong><br>
-  Combate con escudos y rupturas, mapas por casillas, eventos guionados, partidas y progreso, texto con botones
-  dibujados, música por zonas y soporte de mando.
+  <strong>A 2D turn-based RPG engine in TypeScript, built on Phaser 4.</strong><br>
+  Battles with shields and breaks, tile maps, scripted events, saves and progression, text with drawn buttons,
+  zone music and gamepad support.
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-2f6feb"></a>
-  <img alt="Versión 0.6.0" src="https://img.shields.io/badge/versi%C3%B3n-0.6.0-e8803a">
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-estricto-3178c6?logo=typescript&logoColor=white">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2f6feb"></a>
+  <img alt="Version 0.7.0" src="https://img.shields.io/badge/version-0.7.0-e8803a">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white">
   <img alt="Phaser 4" src="https://img.shields.io/badge/Phaser-4.2-8a2be2">
 </p>
 
 <p align="center">
-  <a href="#características">Características</a> ·
-  <a href="#instalación">Instalación</a> ·
-  <a href="#inicio-rápido">Inicio rápido</a> ·
-  <a href="#ejemplo">Ejemplo</a> ·
-  <a href="#módulos">Módulos</a> ·
-  <a href="docs/README.md">Guía</a> ·
-  <a href="#desarrollo">Desarrollo</a>
+  <a href="#features">Features</a> ·
+  <a href="#installation">Installation</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#example">Example</a> ·
+  <a href="#modules">Modules</a> ·
+  <a href="docs/README.md">Guide</a> ·
+  <a href="#development">Development</a>
 </p>
 
 ---
 
-Tenfold reúne lo que un RPG por turnos necesita y que no cambia de un juego a otro: el combate, el mapa por casillas, el
-intérprete de eventos, la partida y el progreso del grupo, la interfaz, el texto, el sonido, los ajustes y los controles. Tu juego pone los datos (enemigos, habilidades, mapas, historia) y las
-escenas, y se los entrega al motor por configuración. El motor nunca importa nada de tu juego.
+Tenfold gathers what a turn-based RPG needs and what doesn't change from one game to the next:
 
-Se distribuye como código TypeScript sin compilar. El bundler de tu proyecto (Vite, por ejemplo) lo compila junto con el
-resto, así que puedes leerlo, depurarlo y seguirlo paso a paso como si fuera tu propio código.
+- battles;
+- the tile map;
+- the event interpreter;
+- the save and the party's progression;
+- the UI, the text and the sound;
+- the settings and the controls.
+
+Your game supplies the data (enemies, skills, maps, story) and the scenes, and hands them to the engine through
+configuration. The engine never imports anything from your game.
+
+It ships as uncompiled TypeScript. Your project's bundler (Vite, for example) compiles it along with the rest of your
+code, so you can read it, debug it and step through it as if it were your own.
 
 > [!NOTE]
-> Tenfold está en desarrollo activo (0.x): entre versiones menores puede haber cambios incompatibles. Fija siempre una
-> etiqueta al instalarlo. Los cambios de cada versión están en el [CHANGELOG](CHANGELOG.md). Los textos que trae el
-> motor están en español y en inglés ([Idiomas](docs/idiomas.md)).
+> Tenfold is under active development (0.x), so minor versions may break compatibility. Always pin a tag when you
+> install it. Each version's changes are in the [CHANGELOG](CHANGELOG.md).
+>
+> The engine's player-facing texts come in Spanish and English ([Localization](docs/localization.md)). Source comments
+> and the playable example are in Spanish.
 
-## Características
+## Features
 
-**Combate por turnos** · `battle/`
-- Turnos por agilidad, con el orden de la ronda siguiente previsto de antemano.
-- Escudos y ruptura: rompes la guardia de un enemigo y pierde lo que le queda de la ronda y la siguiente.
-- Ataques cargados que se anuncian un turno antes y se pueden interrumpir, tanto de enemigos como del equipo.
-- Jefes por fases, que al bajar de cierta vida cambian sus acciones, debilidades, escudo o llaman refuerzos.
-- Estados (veneno, sueño, mudez, aturdimiento), mejoras que se acumulan por capas, provocación y robo.
-- Aliados caídos que se levantan solos, o una banca de reemplazos para combates seguidos.
-- Bestiario: debilidades y resistencias descubiertas, cuántas veces se vio y se venció a cada enemigo, y el avance.
-- Un jugador automático para simular y equilibrar, y series de combates seguidos con banca (coliseos, torres).
-- Cada número de balance y cada texto se cambian por juego o por combate; elementos y estados propios del juego.
-- Determinista con semilla: el mismo combate con la misma semilla da siempre lo mismo, así que puedes simular miles
-  de peleas para equilibrar tu juego.
+**Turn-based battles** · `battle/`
+- Turns by agility, with the next round's order known in advance.
+- Shields and breaks: break an enemy's guard and it loses the rest of this round and the next.
+- Charged attacks, announced a turn ahead, that can be interrupted. Both enemies and the party use them.
+- Bosses with phases that change their actions, weaknesses or shield, or call reinforcements, at certain HP thresholds.
+- Status effects (poison, sleep, silence, stun), buffs that stack in layers, taunt and steal.
+- Fallen allies get back up on their own, or a bench swaps in replacements for back-to-back battles.
+- Bestiary:
+  - weaknesses and resistances found;
+  - how many times each enemy was seen and beaten;
+  - completion progress.
+- An auto player for simulation and balancing, and back-to-back battle series with a bench (arenas, towers).
+- Every balance number and every text can be changed per game or per battle, and your game can add its own elements
+  and status effects.
+- Deterministic with a seed: the same battle with the same seed always plays out the same way, so you can simulate
+  thousands of fights to balance your game.
 
-**Eventos** · `events/`
-- Un lenguaje de eventos en datos: páginas con condiciones, diálogos, elecciones, ramas, bucles, interruptores,
-  variables, objetos, oro, cambios de equipo, transferencias, rutas, combates, tiendas, tutoriales y más.
-- Condiciones compuestas (todas, alguna, ninguna) sobre interruptores, variables, oro, objetos y el equipo.
-- Comandos propios de tu juego, tipados, con un manejador por comando y sin tocar el motor.
+**Events** · `events/`
+- An event language as data:
+  - pages with conditions;
+  - dialogue, choices, branches and loops;
+  - switches, variables, items, gold and party changes;
+  - transfers, move routes, battles, shops, tutorials and more.
+- Compound conditions (all, any, none) over switches, variables, gold, items and the party.
+- Typed custom commands for your game, with one handler per command, without touching the engine.
 
-**Mapa por casillas** · `map/`, `input/actions`
-- Colisión por lados de casilla, eventos que bloquean o se atraviesan, páginas que cambian solas con la partida.
-- Qué evento se activa: al apretar el botón (también por encima de un mostrador), al chocarlo, al pisarlo,
-  automáticos y en paralelo.
-- Bloques empujables, losas que se aprietan con ellos, suelo de hielo que desliza hasta chocar, personajes que
-  pasean.
-- Contador de encuentros al azar por región.
-- Personajes por casillas en Phaser: sombra, profundidad por fila y un paso que encadena el siguiente sin saltos.
-- Acciones del teclado (y del mando) con una cola de toques que no pierde los rápidos ni cuenta la repetición.
-- Mapas de Tiled o escritos con caracteres en el código, sin editor.
+**Tile map** · `map/`, `input/actions`
+- Collision per tile side, events that block or can be walked through, and pages that update with the save.
+- Event triggers:
+  - on the action button (also across a counter);
+  - on touch or when stepped on;
+  - autorun and parallel.
+- Pushable blocks, pressure plates they press, ice floors that slide you until you hit something, and wandering
+  characters.
+- A random encounter counter per region.
+- Tile-based characters in Phaser: a shadow, depth by row and steps that chain without stutter.
+- Keyboard (and gamepad) actions with a press queue that neither drops quick taps nor counts key repeat.
+- Maps from Tiled, or written as characters in code, with no editor.
 
-**Escenas base** · `scenes/`
-- Una escena de mapa lista para extender: carga el mapa, mueve al jugador, activa eventos, empuja bloques, desliza en
-  el hielo, cuenta los combates al azar y atiende transferencias, rutas, globos y efectos. Tu juego cambia lo que
-  quiera con ganchos.
-- Una escena de interfaz con los componentes y un `Host` armado con las dos: un juego mínimo funciona sin escribir
-  la capa visible de los eventos.
-- Una escena de combate dibujada: orden de turnos, tarjetas del equipo, barra de comandos con íconos, barra de jefe
-  con fases, placas con escudo y debilidades, ficha de estado y pantalla de victoria. Tu juego pone el arte, los
-  sonidos y los tutoriales con ganchos.
-- Una interfaz de combate con menús para jugar los combates antes de dibujar nada.
-- Una pantalla de presentación que carga mientras se ve, con el sello «hecho con Tenfold Engine».
+**Base scenes** · `scenes/`
+- A map scene ready to extend.
+  - It loads the map, moves the player and triggers events.
+  - It pushes blocks, slides on ice and counts random battles.
+  - It handles transfers, move routes, balloons and effects.
+  - Your game changes whatever it wants through hooks.
+- A UI scene with the components, and a `Host` built from both: a minimal game runs without writing the visible layer
+  of its events.
+- A drawn battle scene:
+  - turn order, party cards and a command bar with icons;
+  - a boss bar with phases, and plates with shield and weaknesses;
+  - a status screen and a victory screen.
 
-**Partida y progreso** · `save/`, `rpg/`
-- Estado base con interruptores, variables, oro, objetos y equipo activo y de reserva, listo para los eventos.
-- Niveles, experiencia, estadísticas con el equipo puesto y habilidades por nivel, con tu propia curva.
-- Armar el equipo para un combate, guardar cómo terminó y repartir la experiencia, el oro y el botín.
-- Ranuras de guardado con autoguardado, aviso de avance sin guardar y lectura en caché.
-- Revisión de los datos guardados: una partida rota o manipulada no rompe el juego.
+  Your game supplies the art, sounds and tutorials through hooks.
+- A menu-driven battle UI, to play battles before you draw anything.
+- A splash screen that loads while it shows, with the "made with Tenfold Engine" seal.
+- A title scene with Continue, New game, Options, Credits and, in a desktop app, Quit.
 
-**Interfaz** · `ui/`
-- Diálogos por cuadros con cara, nombre de quien habla, texto con color y botones dibujados, y corte en líneas y
-  cuadros solo.
-- Listas con cursor y desplazamiento, opciones apagadas, elecciones sobre el diálogo, preguntas de sí o no y avisos.
-- Todo espera al jugador con `await` y se ve como tu juego: letra, colores, paneles, medidas y sonidos en un tema.
-- Menús completos que solo piden tus datos: objetos en pestañas, equipo con comparación, formación, tienda, ranuras
-  de guardado, opciones, nombre con teclado en pantalla, bestiario, mapa de viaje con niebla y créditos.
-- Fichas de tutorial y el nombre de la zona al entrar.
+**Save and progression** · `save/`, `rpg/`
+- A base state with switches, variables, gold, items and an active and reserve party, ready for events.
+- Levels, experience, stats with equipment and skills by level, on your own curve.
+- Building the party for a battle, saving how it ended and sharing out experience, gold and loot.
+- Save slots with an autosave, an unsaved-progress warning and cached reads.
+- Validation of saved data: a broken or tampered save doesn't break the game.
 
-**Texto** · `text/`, `render/`
-- Códigos de texto al estilo RPG Maker (`\C[n]` para el color, `\N[1]` para el protagonista, `\G` para la moneda),
-  con color por tramos y corte en líneas.
-- Botones dibujados en cualquier texto: `{ok}` se ve como la tecla Enter o como el botón A, ✕ o B, según lo último que
-  usó el jugador.
-- Signos ¡ y ¿ que faltan, agregados solos.
-- Los textos del motor en español y en inglés, con cambios sueltos encima.
+**UI** · `ui/`
+- Paged dialogue boxes with a face, a speaker name, colored text and drawn buttons, wrapped into lines and boxes
+  automatically.
+- Lists with a cursor and scrolling, disabled options, choices over the dialogue, yes/no questions and toasts.
+- Everything waits for the player with `await` and looks like your game: font, colors, panels, sizes and sounds in a
+  theme.
+- Complete menus that only ask for your data:
+  - items in tabs, equipment with comparison, formation and shop;
+  - save slots, options and name entry with an on-screen keyboard;
+  - bestiary, travel map with fog, and credits.
+- Tutorial cards and the zone name on entry.
+- A debug menu with ready-made entries (toggles, on-screen buttons, FPS counter, switches) and helpers to teleport and
+  replay scenes.
 
-**Sonido** · `audio/`
-- Música por zonas con loops sin costura, que retoma donde iba al volver a una zona.
-- Tope de memoria para la música decodificada, efectos con alias y canales de volumen general, música y efectos.
+**Text** · `text/`, `render/`
+- RPG Maker–style text codes, with colored runs and line wrapping:
+  - `\C[n]` for color;
+  - `\N[1]` for the hero;
+  - `\G` for the currency.
+- Drawn buttons in any text: `{ok}` shows as the Enter key or as the A, ✕ or B button, depending on what the player
+  used last.
+- Missing Spanish opening marks (¡ and ¿) added automatically.
+- The engine's texts in Spanish and English, with individual overrides on top.
 
-**Entorno animado** · `map/ambient`
-- Ondas y destellos en el agua, burbujas en la lava, hojas que caen, mariposas, clima (nieve, ceniza, arena, polvo,
-  chispas) y sombras de nubes, solo dentro de la cámara y con tope.
+**Sound** · `audio/`
+- Zone music with seamless loops that resumes where it left off when you return to a zone.
+- A memory cap for decoded music, sound effects with aliases, and master, music and effects volume channels.
 
-**Herramientas** · `dev/`, `audio/synth`, `audio/compose`
-- Un bot que juega tu historia sin gráficos y guarda puntos de control.
-- Revisión de mapas: eventos y transferencias a los que no se llega, bordes sin salida.
-- Autotile de 47 piezas leído de los píxeles de un tileset.
-- Un sintetizador y un arreglador para componer música por código, con loops sin costura.
+**Animated surroundings** · `map/ambient`
+- Ripples and glints on water, bubbles in lava, falling leaves and butterflies.
+- Weather (snow, ash, sand, dust, embers) and cloud shadows.
+- Only inside the camera, and capped.
 
-**Plataforma y controles** · `platform/`, `input/`
-- Mando de Xbox, PlayStation o Nintendo convertido en teclas, con el estilo de botones de cada marca.
-- Pantalla completa en el navegador y en Electron.
-- Ajustes guardados que se revisan al leerlos.
-- El puntero se esconde solo cuando no se usa.
+**Platform and controls** · `platform/`, `input/`, `desktop/`
+- Xbox, PlayStation or Nintendo gamepads turned into keys, with each brand's button style.
+- Fullscreen in the browser and in Electron.
+- A hardened Electron desktop app template:
+  - served from `app://`, with sandbox and locked navigation;
+  - a single running copy;
+  - fullscreen and Quit through a minimal bridge.
+- Saved settings that are validated when read.
+- The mouse pointer hides itself when it isn't being used.
 
-**Rendimiento y nitidez en Phaser** · `render/`
-- Arcos con los puntos justos: en una interfaz llena de rectángulos redondeados, el cuadro bajó de ~5 a ~0,7 ms de CPU.
-- Pixel art nítido también con zoom.
-- Altura de los textos sin cortar las letras con cola en Firefox.
-- Tope de fps elegible en vivo, con tolerancia, que va a la misma velocidad en pantallas de 30 a 240 Hz.
-- Contador de fps que detecta la frecuencia de la pantalla.
+**Performance and crispness in Phaser** · `render/`
+- Arcs with just enough points: in a UI full of rounded rectangles, the frame went from ~5 to ~0.7 ms of CPU.
+- Crisp pixel art, also with zoom.
+- Text height that doesn't cut descenders in Firefox.
+- A live-selectable FPS cap with tolerance that keeps the same speed on 30 to 240 Hz displays.
+- An FPS counter that detects the display's refresh rate.
 
-## Instalación
+**Tools** · `dev/`, `node/`, `audio/synth`, `audio/compose`
+- A bot that plays through your story without graphics and saves checkpoints.
+- Map checks: events and transfers you can't reach, and edges that lead nowhere.
+- Headless Chromium captures and smoke tests of your game.
+- 47-piece autotiling read from a tileset's pixels.
+- A synthesizer and an arranger to compose music in code, with seamless loops.
 
-Necesitas **Phaser 4** y un bundler que compile TypeScript (Vite lo hace sin configuración).
+## Installation
+
+You need **Phaser 4** and a bundler that compiles TypeScript (Vite does it with no configuration).
 
 ```json
 "devDependencies": {
   "phaser": "^4.2.1",
-  "tenfold": "github:Seva41/tenfold#v0.6.0"
+  "tenfold": "github:Seva41/tenfold#v0.7.0"
 }
 ```
 
-| Herramienta | Qué hace falta |
+| Tool | What you need |
 | --- | --- |
-| **TypeScript** | `"moduleResolution": "bundler"`, para que lea el `exports` de `package.json`. |
-| **Vite** | Nada. Si trabajas con el motor enlazado (`npm link`), agrega `resolve: { dedupe: ['phaser'] }` para que use el Phaser de tu proyecto y no el de su carpeta. |
-| **Vitest** | Vitest no transforma TypeScript de `node_modules`: agrega `test: { server: { deps: { inline: ['tenfold'] } } }`. |
-| **Electron** | Ponlo en `devDependencies`: va dentro del bundle y electron-builder no lo copia aparte. |
+| **TypeScript** | `"moduleResolution": "bundler"`, so it reads the `exports` field of `package.json`. |
+| **Vite** | Nothing. If you work with the engine linked (`npm link`), add `resolve: { dedupe: ['phaser'] }` so it uses your project's Phaser and not the one in its own folder. |
+| **Vitest** | Vitest doesn't transform TypeScript from `node_modules`: add `test: { server: { deps: { inline: ['tenfold'] } } }`. |
+| **Electron** | Put Tenfold in `devDependencies`: it goes inside the bundle and electron-builder doesn't copy it separately. For the desktop template, see [Desktop app](docs/desktop.md). |
+| **Playwright** | Only for the capture tools (`tenfold/node/capture`): `npx playwright install chromium` once. |
 
-## Inicio rápido
+## Quick start
 
-Cada archivo de `src/` se importa por su ruta, sin extensión: `tenfold/battle/battle`, `tenfold/events/interp`.
+Every file in `src/` is imported by its path, without the extension: `tenfold/battle/battle`, `tenfold/events/interp`.
 
-**1. Punto de entrada.** Tres módulos se cargan por su efecto, y el tope de fps se instala justo después de crear el juego:
+**1. Entry point.** Three modules are loaded for their side effects, and the FPS cap is installed right after creating
+the game:
 
 ```ts
 import Phaser from 'phaser';
-import 'tenfold/render/graphics';   // arcos baratos, textos completos, píxeles enteros con zoom
-import 'tenfold/input/gamepad';     // el mando llega como teclas
-import 'tenfold/input/pointer';     // el puntero se esconde cuando no se usa
+import 'tenfold/render/graphics';   // cheap arcs, complete text, whole pixels with zoom
+import 'tenfold/input/gamepad';     // the gamepad arrives as keys
+import 'tenfold/input/pointer';     // the pointer hides when unused
 import { installFrameLimiter } from 'tenfold/render/framerate';
 
-const game = new Phaser.Game({ type: Phaser.AUTO, pixelArt: true, scene: [/* tus escenas */] });
-// `ajustes`: tus opciones guardadas (ver docs/sonido-y-ajustes.md). 0 = libre; se lee en cada refresco.
-installFrameLimiter(game, () => ajustes.data.fpsLimit);
+const game = new Phaser.Game({ type: Phaser.AUTO, pixelArt: true, scene: [/* your scenes */] });
+// `settings`: your saved options (see docs/sound-and-settings.md). 0 = uncapped; read on every refresh.
+installFrameLimiter(game, () => settings.data.fpsLimit);
 ```
 
-**2. Un combate.** Le entregas tus datos una vez y juegas cada combate con un `BattleIO`, que dibuja lo que pasa y pide
-las acciones del jugador:
+**2. A battle.** You hand over your data once and play each battle with a `BattleIO`, which draws what happens and asks
+for the player's actions:
 
 ```ts
 import { Battle, makeEnemy, runBattle, seeded, setBattleCatalog, type BattleIO } from 'tenfold/battle/battle';
 
 setBattleCatalog({ enemies, skills, item: id => items[id], enemyStats, enemyExp, enemyGold });
 
-const enemigos = [makeEnemy('slime', 3, 0, ' A'), makeEnemy('slime', 3, 1, ' B')];
-const combate = new Battle({ party: equipo, enemies: enemigos, rng: seeded(42), items: inventario });
+const foes = [makeEnemy('slime', 3, 0, ' A'), makeEnemy('slime', 3, 1, ' B')];
+const battle = new Battle({ party, enemies: foes, rng: seeded(42), items: inventory });
 
 const io: BattleIO = {
   choose: async (actor, b) => ({ kind: 'skill', skill: 'attack', target: b.living('enemy')[0] }),
-  show: async eventos => { /* daño, estados, caídas, fases… */ },
+  show: async events => { /* damage, statuses, KOs, phases… */ },
 };
-const resultado = await runBattle(combate, io); // 'win' | 'lose' | 'escape'
+const result = await runBattle(battle, io); // 'win' | 'lose' | 'escape'
 ```
 
-**3. Un evento.** Los eventos son datos; el intérprete los ejecuta contra tu estado de partida (`EventState`) y tu capa
-visible (`Host`):
+**3. An event.** Events are data; the interpreter runs them against your save state (`EventState`) and your visible
+layer (`Host`):
 
 ```ts
 import { activePage, run } from 'tenfold/events/interp';
 import type { Cmd } from 'tenfold/events/dsl';
 
-const guardia: Cmd[] = [
-  { t: 'say', who: 'Guardia', text: '¿Traes la llave?' },
-  { t: 'if', cond: { k: 'item', id: 'llave', v: true },
+const guard: Cmd[] = [
+  { t: 'say', who: 'Guard', text: 'Do you have the key?' },
+  { t: 'if', cond: { k: 'item', id: 'key', v: true },
     then: [{ t: 'self', key: 'A', v: true }, { t: 'transfer', map: 12, x: 5, y: 9 }],
-    else: [{ t: 'say', who: 'Guardia', text: 'Sin llave no pasas.' }] },
+    else: [{ t: 'say', who: 'Guard', text: 'No key, no entry.' }] },
 ];
 
-const pagina = activePage(evento, estado, mapa); // la última página cuyas condiciones se cumplen
-if (pagina) await run(pagina.cmds, { state: estado, host, map: mapa, event: evento.id });
+const page = activePage(event, state, map); // the last page whose conditions hold
+if (page) await run(page.cmds, { state, host, map, event: event.id });
 ```
 
-## Ejemplo
+## Example
 
-`examples/basico/` es un juego chico hecho solo con el motor, con arte dibujado en el código (sin archivos de
-imagen): una aldea con un anciano que pasea, un cofre, un compañero que se une, un bloque que se empuja sobre una losa
-para abrir el camino, una casa con una cama para descansar y guardar, pasto alto con combates al azar y un jefe con una
-fase. Muestra la presentación, las escenas base, los mapas escritos con caracteres, `createHost`, la escena de combate,
-los menús de objetos, formación y bestiario, el nombre de la zona, `RpgState` con `createProgression`, el bestiario y
-las ranuras de guardado, en unas 550 líneas.
+`examples/basico/` is a small game made only with the engine, with art drawn in code (no image files):
+
+- a village with an old man who wanders;
+- a chest and a companion who joins;
+- a block you push onto a pressure plate to open the way;
+- a house with a bed to rest and save;
+- tall grass with random battles, and a boss with a phase.
+
+In about 600 lines it shows:
+
+- the splash, the title and the base scenes;
+- maps written as characters and `createHost`;
+- the battle scene and the bestiary;
+- the item, formation, bestiary and debug menus, and the zone name;
+- `RpgState` with `createProgression`, and save slots.
+
+Its code and texts are in Spanish.
 
 ```bash
 npm install
-npm run example         # lo abre con Vite; ?semilla=N en la dirección repite los mismos combates
-npm run example:check   # lo juega en Chromium sin interfaz y guarda capturas (antes: npx playwright install chromium)
+npm run example         # opens it with Vite; ?semilla=N in the URL repeats the same battles
+npm run example:check   # plays it in headless Chromium and saves captures (first: npx playwright install chromium)
 ```
 
-| Archivo | Qué hay |
+| File | Contents |
 | --- | --- |
-| `datos.ts` | Habilidades, enemigos, objetos, integrantes, la curva de niveles, la partida, los mapas y sus eventos. |
-| `escenas.ts` | El host de los eventos, la presentación, el combate, la escena de interfaz (con su menú) y la de mapa. |
-| `arte.ts` | Tiles y personajes dibujados en un canvas. |
-| `main.ts` | El juego de Phaser con los parches del motor. |
+| `datos.ts` | Skills, enemies, items, party members, the level curve, the save, the maps and their events. |
+| `escenas.ts` | The event host, the splash, the title, the battle, the UI scene (with its menu and debug menu) and the map scene. |
+| `arte.ts` | Tiles and characters drawn on a canvas. |
+| `main.ts` | The Phaser game with the engine's patches. |
 
-## Módulos
+## Modules
 
-| Ruta | Qué hay | Usa Phaser |
+| Path | Contents | Uses Phaser |
 | --- | --- | :---: |
-| `battle/battle`, `battle/types` | El combate completo y los tipos de sus datos: estadísticas, elementos, efectos, habilidades, enemigos, objetos, integrantes. | no |
-| `battle/rules` | Reglas y textos del combate de fábrica (`DEFAULT_RULES`, `DEFAULT_STATUSES`) y en inglés (`EN_TEXT`, `EN_STATUSES`). | no |
-| `battle/bestiary`, `battle/auto`, `battle/gauntlet` | Bestiario y avance; jugador automático; combates seguidos con banca. | no |
-| `events/dsl`, `events/interp`, `events/worldmap` | Lenguaje de eventos, intérprete y ubicación de cada mapa en el mapa mundi. | no |
-| `map/grid`, `map/world` | Direcciones y colisión por lados; el mapa vivo (eventos, paso, disparadores, bloques, hielo, encuentros). | no |
-| `map/actor`, `map/effects` | Personaje por casillas con sombra y profundidad, el paso animado; fundidos y cámara. | sí |
-| `map/ambient` | Entorno animado: agua, lava, hojas, mariposas, clima y nubes. | sí |
-| `map/codemap` | Mapas escritos con caracteres: `parseCodeMap` (sin Phaser) y `drawCodeMap`. | en parte |
-| `scenes/map`, `scenes/ui`, `scenes/host` | Escena de mapa (`GridMapScene`) y de interfaz (`UiScene`) para extender, y el `Host` de los eventos armado con ellas. | sí |
-| `scenes/battle` | Escena de combate dibujada (`TurnBattleScene`), con su configuración y ganchos. | sí |
-| `scenes/splash` | Pantalla de presentación (`SplashScene`) y el sello del motor (`madeWith`). | sí |
-| `rpg/state`, `rpg/progress` | Estado de partida base (`PartyState`, `RpgState`) y curva de niveles (`createProgression`). | no |
-| `save/slots`, `save/sanitize` | Ranuras de guardado y revisión de datos leídos. | no |
-| `text/markup`, `text/spanish` | Códigos de texto en tramos con color y corte en líneas; signos ¡ y ¿. | no |
-| `text/locale` | Textos del motor en español e inglés (`uiText`, `setLocale`). | no |
-| `audio/sound` | Música por zonas y efectos con Web Audio. | no |
-| `audio/synth`, `audio/compose` | Sintetizador y arreglador para componer música por código. | no |
-| `platform/settings`, `platform/fullscreen` | Ajustes en `localStorage`; pantalla completa en el navegador y en Electron. | no |
-| `input/gamepad`, `input/pointer` | Mando como teclas sintéticas; puntero que se esconde. | no |
-| `input/actions` | Acciones con sus teclas y cola de toques. | sí |
-| `ui/kit`, `ui/keys`, `ui/theme` | Diálogos, listas, elecciones, confirmaciones y avisos; teclas de los menús; tema. | sí |
-| `ui/card`, `ui/zone` | Ficha centrada (tutoriales) y el nombre de la zona al entrar. | sí |
-| `ui/menus/*` | Menús completos: `items`, `equip`, `formation`, `shop`, `slots`, `options`, `name`, `bestiary`, `travel`, `credits`. | sí |
-| `ui/battle` | Interfaz de combate con menús sobre `UiKit` (`menuBattleIO`) y los textos de lo que pasa (`describeEvent`). | sí |
-| `render/richtext`, `render/glyphs` | Texto con color y botones dibujados. | sí |
-| `render/graphics`, `render/arcs`, `render/textmetrics` | Parches de Phaser: arcos, altura de textos, píxeles enteros con zoom. | sí |
-| `render/framerate`, `render/fps` | Tope de fps y contador. | sí |
-| `dev/walker`, `dev/lint`, `dev/autotile` | Herramientas: recorrido automático de la historia, revisión de mapas, autotile. | no |
-| `engine` | El nombre del motor (`ENGINE_NAME`). | no |
-| `brand/*` | El logo en SVG y en PNG de 512, 256, 128 y 64 px. | — |
+| `battle/battle`, `battle/types` | The full battle system and its data types: stats, elements, effects, skills, enemies, items, party members. | no |
+| `battle/rules` | Default battle rules and texts (`DEFAULT_RULES`, `DEFAULT_STATUSES`) and English ones (`EN_TEXT`, `EN_STATUSES`). | no |
+| `battle/bestiary`, `battle/auto`, `battle/gauntlet` | Bestiary and completion; auto player; back-to-back battles with a bench. | no |
+| `events/dsl`, `events/interp`, `events/worldmap` | Event language, interpreter, and where each map sits on the world map. | no |
+| `map/grid`, `map/world` | Directions and per-side collision; the live map (events, passability, triggers, blocks, ice, encounters). | no |
+| `map/actor`, `map/effects` | Tile-based character with shadow and depth, the animated step; fades and camera. | yes |
+| `map/ambient` | Animated surroundings: water, lava, leaves, butterflies, weather and clouds. | yes |
+| `map/codemap` | Maps written as characters: `parseCodeMap` (no Phaser) and `drawCodeMap`. | partly |
+| `scenes/map`, `scenes/ui`, `scenes/host` | Map scene (`GridMapScene`) and UI scene (`UiScene`) to extend, and the events' `Host` built from them. | yes |
+| `scenes/battle` | Drawn battle scene (`TurnBattleScene`), with its configuration and hooks. | yes |
+| `scenes/splash`, `scenes/title` | Splash screen (`SplashScene`) and engine seal (`madeWith`); title scene (`TitleScene`). | yes |
+| `rpg/state`, `rpg/progress` | Base save state (`PartyState`, `RpgState`) and level curve (`createProgression`). | no |
+| `save/slots`, `save/sanitize` | Save slots and validation of what is read. | no |
+| `text/markup`, `text/spanish` | Text codes in colored runs and line wrapping; Spanish opening marks. | no |
+| `text/locale` | The engine's texts in Spanish and English (`uiText`, `setLocale`). | no |
+| `audio/sound` | Zone music and sound effects with Web Audio. | no |
+| `audio/synth`, `audio/compose` | Synthesizer and arranger to compose music in code. | no |
+| `platform/settings`, `platform/fullscreen`, `platform/desktop` | Settings in `localStorage`; fullscreen in the browser and in Electron; the desktop app bridge (`canQuit`, `quitGame`). | no |
+| `input/gamepad`, `input/pointer` | Gamepad as synthetic keys; a pointer that hides. | no |
+| `input/actions` | Actions with their keys and a press queue. | yes |
+| `ui/kit`, `ui/keys`, `ui/theme` | Dialogue, lists, choices, confirmations and toasts; menu keys; theme. | yes |
+| `ui/card`, `ui/zone` | Centered card (tutorials) and the zone name on entry. | yes |
+| `ui/menus/*` | Complete menus: `items`, `equip`, `formation`, `shop`, `slots`, `options`, `name`, `bestiary`, `travel`, `credits`, `title`, `debug`. | yes |
+| `ui/battle` | Menu-driven battle UI on `UiKit` (`menuBattleIO`) and the narration of what happens (`describeEvent`). | yes |
+| `render/richtext`, `render/glyphs` | Colored text and drawn buttons. | yes |
+| `render/graphics`, `render/arcs`, `render/textmetrics` | Phaser patches: arcs, text height, whole pixels with zoom. | yes |
+| `render/framerate`, `render/fps` | FPS cap and counter. | yes |
+| `dev/walker`, `dev/lint`, `dev/autotile`, `dev/debug` | Tools: automatic story playthrough, map checks, autotile, and what a debug menu needs from the events. | no |
+| `engine` | The engine's name (`ENGINE_NAME`). | no |
+| `node/capture` | Headless Chromium captures and smoke tests (Node only; needs Playwright and Vite). | — |
+| `desktop/main.cjs`, `desktop/preload.cjs` | Electron desktop app template (Electron main process and preload). | — |
+| `brand/*` | The logo as SVG and as 512, 256, 128 and 64 px PNGs. | — |
 
-Lo que no usa Phaser corre también en Node. Puedes probar la lógica del juego, simular combates o recorrer la historia
-con un bot, sin navegador.
+What doesn't use Phaser also runs in Node. You can test your game's logic, simulate battles or play through the story
+with a bot, without a browser.
 
-## Guía
+## Guide
 
-La guía está en [`docs/`](docs/README.md), un archivo por tema:
+The guide lives in [`docs/`](docs/README.md), one file per topic:
 
-- [Combate](docs/combate.md) · [Escena de combate](docs/escena-de-combate.md) · [Sistemas de juego](docs/sistemas.md)
-- [Eventos y comandos propios](docs/eventos.md) · [Partida, progreso y guardado](docs/partida.md)
-- [Mapa por casillas](docs/mapa.md) · [Escenas base](docs/escenas.md) · [Entorno y presentación](docs/entorno-y-presentacion.md)
-- [Interfaz](docs/interfaz.md) · [Menús](docs/menus.md) · [Texto y botones](docs/texto.md) · [Idiomas](docs/idiomas.md)
-- [Sonido y ajustes](docs/sonido-y-ajustes.md) · [Fps, mando y CSS](docs/plataforma.md) · [Herramientas](docs/herramientas.md)
+- Battles:
+  - [Battles](docs/battles.md)
+  - [Battle scene](docs/battle-scene.md)
+  - [Game systems](docs/systems.md)
+- Events and saves:
+  - [Events and custom commands](docs/events.md)
+  - [Save, progression and slots](docs/save-and-progress.md)
+- Map and scenes:
+  - [Tile map](docs/map.md)
+  - [Base scenes](docs/scenes.md)
+  - [Title, splash and surroundings](docs/title-splash-ambient.md)
+- Interface and text:
+  - [UI](docs/ui.md)
+  - [Menus](docs/menus.md)
+  - [Debug menu](docs/debug.md)
+  - [Text and buttons](docs/text.md)
+  - [Localization](docs/localization.md)
+- Sound, platform and tools:
+  - [Sound and settings](docs/sound-and-settings.md)
+  - [FPS, gamepad and CSS](docs/platform.md)
+  - [Desktop app](docs/desktop.md)
+  - [Tools](docs/tools.md)
 
-## Principios
+## Principles
 
-- **Sin dependencias de tu juego.** Nada de `src/` importa de afuera salvo Phaser y otros archivos del motor
-  (`tests/limite.test.ts` lo revisa). Lo que cambia de un juego a otro entra por configuración o por parámetro.
-- **Lógica sin Phaser.** El combate, los eventos, el mapa, la partida, el texto y los ajustes son TypeScript puro: se
-  prueban y se simulan en Node.
-- **Determinismo.** El combate solo usa el generador que le pasas (`seeded(semilla)`). Un cambio que no debería tocar el
-  balance deja idéntica la salida de tus simuladores.
-- **Código a la vista.** Sin build ni minificado: lo que corre es lo que lees.
+- **No dependencies on your game.** Nothing in `src/` imports from outside except Phaser and other engine files
+  (`tests/limite.test.ts` checks it). What changes from game to game comes in through configuration or parameters.
+- **Logic without Phaser.** Battles, events, the map, the save, text and settings are plain TypeScript: they are
+  tested and simulated in Node.
+- **Determinism.** Battles only use the generator you pass in (`seeded(seed)`). A change that shouldn't affect balance
+  leaves your simulators' output identical.
+- **Code in plain sight.** No build and no minification: what runs is what you read.
 
-## Hoja de ruta
+## Roadmap
 
-- [x] Números de balance, textos, elementos y estados del combate configurables por juego.
-- [x] Armado del equipo en combate y curva de experiencia como módulos opcionales.
-- [x] Estado de partida, ranuras de guardado y lógica del mapa por casillas.
-- [x] Componentes de interfaz: cuadro de diálogo con elecciones, listas y menús con cursor.
-- [x] Escenas base de mapa e interfaz, un `Host` armado con ellas y una interfaz de combate por menús.
-- [x] Un ejemplo jugable (`examples/basico`).
-- [x] Una escena de combate dibujada: orden de turnos, tarjetas del equipo, barra de comandos, barra de jefe con fases.
-- [x] Menús completos: objetos, equipo, formación, tienda, ranuras, opciones, nombre, bestiario, mapa de viaje, créditos.
-- [x] Entorno animado: clima, agua y partículas por mapa.
-- [x] Bestiario, jugador automático y combates seguidos.
-- [x] Textos en español y en inglés.
-- [x] Herramientas: recorrido automático, revisión de mapas, autotile y música por código.
-- [ ] Publicación en npm.
-- [ ] Escena de título armada (hoy cada juego dibuja la suya con los menús de ranuras y opciones).
+- [x] Battle balance numbers, texts, elements and status effects configurable per game.
+- [x] Battle party building and experience curve as optional modules.
+- [x] Save state, save slots and tile map logic.
+- [x] UI components: dialogue box with choices, lists and menus with a cursor.
+- [x] Base map and UI scenes, a `Host` built from them and a menu-driven battle UI.
+- [x] A playable example (`examples/basico`).
+- [x] A drawn battle scene: turn order, party cards, command bar, boss bar with phases.
+- [x] Complete menus: items, equipment, formation, shop, slots, options, name, bestiary, travel map, credits.
+- [x] Animated surroundings: weather, water and particles per map.
+- [x] Bestiary, auto player and back-to-back battles.
+- [x] Texts in Spanish and English.
+- [x] Tools: automatic playthrough, map checks, autotile and music in code.
+- [x] Title scene, debug menu, headless captures and an Electron desktop template.
+- [ ] Publishing on npm.
 
-## Desarrollo
+## Development
 
 ```bash
 npm install
-npx tsc --noEmit   # tipos
-npx vitest run     # pruebas (combate, eventos, mapa, partida, guardado, interfaz, menús, idiomas, sistemas, herramientas, render)
-npm run example         # el ejemplo jugable (Vite)
-npm run example:check   # lo juega en Chromium sin interfaz (Playwright)
-npx tsx tools/logo.ts [--preview=<png>]   # regenera el logo
+npx tsc --noEmit   # types
+npx vitest run     # tests (battles, events, map, save, UI, menus, title, localization, systems, tools, render)
+npm run example         # the playable example (Vite)
+npm run example:check   # plays it in headless Chromium (Playwright)
+npx tsx tools/logo.ts [--preview=<png>]   # regenerates the logo
 ```
 
-Para probar cambios en un juego a la vez, enlaza el motor con `npm link ../tenfold` desde el juego. Cada versión que un
-juego use sube `version` en `package.json` y se publica con la etiqueta `v<versión>`; el juego cambia esa etiqueta en su
-`package.json`.
+To test changes in a game at the same time, link the engine with `npm link ../tenfold` from the game. Each version a
+game uses bumps `version` in `package.json` and is published with the tag `v<version>`; the game changes that tag in
+its own `package.json`.
 
-Cada versión anota sus cambios en `CHANGELOG.md`. Los comentarios y la documentación van en español.
+Each version records its changes in `CHANGELOG.md`. Documentation is in English; source comments are in Spanish.
 
 ## Logo
 
-Un abanico de diez pliegues, «ten fold», en `src/brand/`: `logo.svg` y PNG de 512, 256, 128 y 64 px. Lo puedes mostrar
-en tu juego (`tenfold/brand/logo-64.png`), por ejemplo en una pantalla de «hecho con Tenfold Engine».
+A fan with ten folds ("ten fold"), in `src/brand/`: `logo.svg` and 512, 256, 128 and 64 px PNGs. You can show it in
+your game (`tenfold/brand/logo-64.png`), for example on a "made with Tenfold Engine" screen.
 
-## Licencia
+## License
 
 [MIT](LICENSE) © 2026 Sebastian Dinator

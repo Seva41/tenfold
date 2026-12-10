@@ -1,11 +1,12 @@
-// Las escenas del ejemplo, sobre las escenas base del motor: la presentación (SplashScene), el mapa (GridMapScene) con
-// mapas escritos en el código, la interfaz (UiScene) con los menús hechos (objetos, formación, bestiario), el combate
-// (TurnBattleScene) y el puente entre los eventos y las escenas (createHost).
+// Las escenas del ejemplo, sobre las escenas base del motor: la presentación (SplashScene), el título (TitleScene), el
+// mapa (GridMapScene) con mapas escritos en el código, la interfaz (UiScene) con los menús hechos (objetos, formación,
+// bestiario, depuración), el combate (TurnBattleScene) y el puente entre los eventos y las escenas (createHost).
 import Phaser from 'phaser';
 import { Battle, makeEnemy, seeded, setBattleCatalog } from '../../src/battle/battle';
 import type { Cmd, Dir, MapMeta } from '../../src/events/dsl';
 import { run, type BattleResult } from '../../src/events/interp';
 import { DEFAULT_LAYOUT } from '../../src/map/actor';
+import { DEFAULT_ACTIONS, type ActionInput, type DefaultAction } from '../../src/input/actions';
 import { drawCodeMap } from '../../src/map/codemap';
 import { createSaveSlots } from '../../src/save/slots';
 import { createHost } from '../../src/scenes/host';
@@ -14,6 +15,11 @@ import { UiScene } from '../../src/scenes/ui';
 import { createBestiary } from '../../src/battle/bestiary';
 import { DEFAULT_BATTLE_CONFIG, scaleConfig, TurnBattleScene, type BattleSceneData } from '../../src/scenes/battle';
 import { SplashScene } from '../../src/scenes/splash';
+import { TitleScene } from '../../src/scenes/title';
+import { debugMenu, fpsEntry, pickFrom, toggleEntry } from '../../src/ui/menus/debug';
+import { rollCredits } from '../../src/ui/menus/credits';
+import { loadMenu } from '../../src/ui/menus/slots';
+import { arrivalOf } from '../../src/dev/debug';
 import { bestiaryView } from '../../src/ui/menus/bestiary';
 import { formationMenu } from '../../src/ui/menus/formation';
 import { inventoryMenu } from '../../src/ui/menus/items';
@@ -26,6 +32,8 @@ setBattleCatalog(CATALOGO);
 
 let partida = new Partida();
 const ranuras = createSaveSlots<ReturnType<Partida['toJSON']>>({ prefix: 'tenfold-ejemplo.', slots: [1] });
+/** Opciones de depuración (F9): duran la sesión. */
+const depuracion = { sinEncuentros: false };
 
 // ---------- Puente entre los eventos y las escenas ----------
 
@@ -88,12 +96,34 @@ export class Combate extends TurnBattleScene {
   protected override turnIcon(c: { id: string; side: string }, x: number, y: number, size: number) { return this.add.image(x, y, 'chars', this.row(c) * 12 + 1).setScale(Math.floor((size - 6) / 16) || 1); }
 }
 
-/** Crea el arte y abre la interfaz; la interfaz pregunta si se continúa la partida guardada. */
+/** Crea el arte (dibujado con código) y sigue al título. */
 export class Arranque extends Phaser.Scene {
   constructor() { super('arranque'); }
   create() {
     crearArte(this);
-    this.scene.launch('interfaz');
+    this.scene.start('titulo');
+  }
+}
+
+/** El título del motor: Continuar (si hay partida), Nueva partida y Créditos. */
+export class Titulo extends TitleScene {
+  constructor() { super('titulo', { name: 'Aldea de ejemplo', version: '0.7', background: 0x0b0f1a }); }
+  protected override get kit() { return interfaz().kit; }
+  protected override get store() {
+    return {
+      hasSave: () => !!ranuras.read(1),
+      pickSlot: () => loadMenu(this.kit, { manual: [1], info: n => (ranuras.read(n) ? { label: `Ranura ${n}` } : null), latest: () => 1, remove: n => ranuras.remove(n) }),
+      load: (n: number) => { const g = ranuras.read(n); if (!g) return false; partida = Partida.fromJSON(g.data); return true; },
+      credits: () => rollCredits(this.kit, [['big', 'Aldea de ejemplo'], 'gap', ['line', 'Hecho con Tenfold Engine']], { style: k => ({ size: k === 'big' ? 40 : 24, color: '#ffffff' }) }),
+    };
+  }
+  protected override async openUi() { if (!this.scene.isActive('interfaz')) this.scene.launch('interfaz'); }
+  protected override start(slot: number) {
+    const nueva = slot < 0;
+    if (nueva) { partida = new Partida(); partida.join('ana'); }
+    this.scene.start('mapa', { map: partida.map, x: partida.x, y: partida.y, dir: partida.dir } satisfies MapEntry);
+    this.scene.bringToTop('interfaz');
+    if (nueva) void interfaz().say({ text: '{move} para caminar, {ok} para hablar y examinar, {menu} para el menú.', pos: 'middle' });
   }
 }
 
@@ -105,16 +135,24 @@ export class Interfaz extends UiScene {
   override create() {
     super.create();
     this.zona = new ZoneBanner(this.kit);
-    void this.empezar();
   }
 
-  private async empezar() {
-    const guardada = ranuras.read(1);
-    if (guardada && await this.confirm('Hay una partida guardada. ¿Continuarla?', 'Continuar', 'Empezar de nuevo')) partida = Partida.fromJSON(guardada.data);
-    else { partida = new Partida(); partida.join('ana'); }
-    this.scene.launch('mapa', { map: partida.map, x: partida.x, y: partida.y, dir: partida.dir } satisfies MapEntry);
-    this.scene.bringToTop();
-    if (!guardada) await this.say({ text: '{move} para caminar, {ok} para hablar y examinar, {menu} para el menú.', pos: 'middle' });
+  /** Menú de depuración (F9): viajar, encuentros, oro, curar y el contador de fps. */
+  depurar() {
+    return debugMenu(this.kit, [
+      { name: 'Viajar a un mapa', run: async () => {
+        const ids = Object.keys(MAPAS).map(Number);
+        const i = await pickFrom(this.kit, ids.map(id => `${id}  ${MAPAS[id].meta.name}`));
+        if (i < 0) return;
+        const [x, y] = arrivalOf(ids[i], MAPAS[ids[i]].meta, Object.values(EVENTOS));
+        await mapa()?.transferTo(ids[i], x, y);
+        return 'close';
+      } },
+      toggleEntry('Sin encuentros al azar', () => depuracion.sinEncuentros, v => { depuracion.sinEncuentros = v; }),
+      { name: 'Curar al equipo', run: async () => { partida.healAll(); await this.toast('Equipo curado'); } },
+      { name: '+500 de oro', run: () => { partida.gold += 500; } },
+      fpsEntry(this.game),
+    ], { info: () => [`Mapa ${partida.map}  (${partida.x}, ${partida.y})`, `Oro ${partida.gold}`] });
   }
 
   /** Menú del mapa: los menús hechos del motor y guardar. */
@@ -187,7 +225,10 @@ const LAYOUT = { ...DEFAULT_LAYOUT, lift: 0, frameDy: 0, shadowDy: 7 };
 const CONFIG: MapSceneConfig = { ...DEFAULT_MAP_CONFIG, chars: 'chars', shadow: 'sombra', layout: LAYOUT, tileset: { name: 'tiles', key: 'tiles' } };
 const OBJETOS_DEL_MAPA = new Set<number>([PJ.cofre, PJ.cofreAbierto, PJ.bloque, PJ.cartel]);
 
-export class Mapa extends GridMapScene {
+/** Las teclas del mapa más F9, que abre la depuración. */
+const ACCIONES = { ...DEFAULT_ACTIONS, debug: [Phaser.Input.Keyboard.KeyCodes.F9] };
+
+export class Mapa extends GridMapScene<never, 'debug'> {
   constructor() { super('mapa'); }
 
   protected override get mapConfig() { return CONFIG; }
@@ -209,6 +250,17 @@ export class Mapa extends GridMapScene {
   protected override onCreate() { interfaz().zona?.show(MAPAS[this.mapId].meta.name); }
   protected override savePosition(x: number, y: number, dir: Dir) { Object.assign(partida, { x, y, dir }); }
   protected override onMenu() { return interfaz().menu(); }
+  protected override encountersOff() { return depuracion.sinEncuentros; }
+  protected override actions() { return ACCIONES; }
+  protected override onInput(keys: ActionInput<'debug' | DefaultAction>) {
+    if (!keys.take('debug')) return false;
+    void this.depurar();
+    return true;
+  }
+  private async depurar() {
+    this.busy = true;
+    try { await interfaz().depurar(); } finally { this.busy = false; this.clearKeys(); }
+  }
   protected override async startEncounter(tropa: string) {
     this.cameras.main.flash(200);
     await pelear(tropa, true);

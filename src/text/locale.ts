@@ -113,6 +113,35 @@ export interface UiText {
   zone: {
     unknown: string;
   };
+  /** Menú del título y la salida al título (ui/menus/title.ts). */
+  title: {
+    continue: string;
+    newGame: string;
+    options: string;
+    credits: string;
+    quit: string;
+    /** El autoguardado tiene avance que no está en ninguna ranura y se perdería. */
+    autosaveAtRisk: string;
+    loadFailed(slot: number): string;
+    /** Versión bajo el nombre del juego. */
+    version(v: string): string;
+    leaveAsk: string;
+    leave: [save: string, leave: string, cancel: string];
+  };
+  /** Menú de depuración (ui/menus/debug.ts). */
+  debug: {
+    title: string;
+    close: string;
+    on: string;
+    off: string;
+    done: string;
+    noScene: string;
+    buttons: string;
+    buttonNames: Record<'auto' | 'keys' | 'xbox' | 'ps' | 'nintendo', string>;
+    fps: string;
+    teleport: string;
+    flags: string;
+  };
   /** Nombres de los elementos (los que el juego sume, también). */
   elements: Record<string, string>;
   /** Escena de combate (scenes/battle.ts). */
@@ -291,6 +320,20 @@ export const ES: UiText = {
   tutorial: { chip: 'TUTORIAL', next: '{ok} para seguir' },
   credits: { skip: '{ok} acelera   {cancel} salta' },
   zone: { unknown: '—' },
+  title: {
+    continue: 'Continuar', newGame: 'Nueva partida', options: 'Opciones', credits: 'Créditos', quit: 'Salir del juego',
+    autosaveAtRisk: 'El autoguardado tiene avance sin guardar en una ranura. ¿Reemplazarlo?',
+    loadFailed: n => `No se pudo cargar ${n === 0 ? 'el autoguardado' : `la partida de la ranura ${n}`}`,
+    version: v => `versión ${v}`,
+    leaveAsk: '¿Guardar la partida antes de volver al título?',
+    leave: ['Guardar', 'Salir sin guardar', 'Cancelar'],
+  },
+  debug: {
+    title: 'Depuración', close: 'Cerrar', on: 'SÍ', off: 'no', done: 'Listo', noScene: 'No se encontró esa escena',
+    buttons: 'Botones en pantalla',
+    buttonNames: { auto: 'automático', keys: 'teclado', xbox: 'mando Xbox', ps: 'mando PlayStation', nintendo: 'mando Nintendo' },
+    fps: 'Contador de fps', teleport: 'Teletransporte a un mapa', flags: 'Interruptores',
+  },
   elements: { phys: 'Físico', fire: 'Fuego', ice: 'Hielo', bolt: 'Rayo', dark: 'Oscuridad' },
   battle: {
     commands: ['Atacar', 'Habilidad', 'Objeto', 'Defender', 'Huir', 'Estado'],
@@ -413,6 +456,20 @@ export const EN: UiText = {
   tutorial: { chip: 'TUTORIAL', next: '{ok} to continue' },
   credits: { skip: '{ok} faster   {cancel} skip' },
   zone: { unknown: '—' },
+  title: {
+    continue: 'Continue', newGame: 'New game', options: 'Options', credits: 'Credits', quit: 'Quit game',
+    autosaveAtRisk: 'The autosave has progress that is not in any slot. Replace it?',
+    loadFailed: n => `Could not load ${n === 0 ? 'the autosave' : `the game in slot ${n}`}`,
+    version: v => `version ${v}`,
+    leaveAsk: 'Save the game before returning to the title?',
+    leave: ['Save', 'Leave without saving', 'Cancel'],
+  },
+  debug: {
+    title: 'Debug', close: 'Close', on: 'ON', off: 'off', done: 'Done', noScene: 'Scene not found',
+    buttons: 'On-screen buttons',
+    buttonNames: { auto: 'automatic', keys: 'keyboard', xbox: 'Xbox controller', ps: 'PlayStation controller', nintendo: 'Nintendo controller' },
+    fps: 'FPS counter', teleport: 'Teleport to a map', flags: 'Switches',
+  },
   elements: { phys: 'Physical', fire: 'Fire', ice: 'Ice', bolt: 'Bolt', dark: 'Dark' },
   battle: {
     commands: ['Attack', 'Skill', 'Item', 'Guard', 'Flee', 'Status'],

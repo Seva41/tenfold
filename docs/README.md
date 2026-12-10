@@ -1,19 +1,21 @@
-# Guía de Tenfold Engine
+# Tenfold Engine guide
 
-| Tema | Qué hay |
+| Topic | Contents |
 | --- | --- |
-| [Combate](combate.md) | Catálogo, `Battle`, `runBattle`, reglas y textos, estados propios. |
-| [Escena de combate](escena-de-combate.md) | `TurnBattleScene`: la pantalla de combate dibujada y sus ganchos. |
-| [Sistemas de juego](sistemas.md) | Bestiario, jugador automático y combates seguidos. |
-| [Eventos y comandos propios](eventos.md) | El lenguaje de eventos, el intérprete y tus comandos. |
-| [Partida, progreso y guardado](partida.md) | `RpgState`, la curva de niveles, ranuras y revisión de lo guardado. |
-| [Mapa por casillas](mapa.md) | Colisión, eventos, bloques, hielo, encuentros, personajes y mapas escritos con caracteres. |
-| [Escenas base](escenas.md) | `GridMapScene`, `UiScene`, `createHost` y el combate por menús. |
-| [Interfaz](interfaz.md) | `UiKit`: diálogos, listas, elecciones, avisos, fichas y el nombre de la zona. |
-| [Menús](menus.md) | Objetos, equipo, formación, tienda, ranuras, opciones, nombre, bestiario, mapa de viaje y créditos. |
-| [Entorno y presentación](entorno-y-presentacion.md) | Clima, agua y partículas en el mapa; la pantalla de presentación. |
-| [Texto y botones](texto.md) | Códigos de texto, color y botones dibujados. |
-| [Idiomas](idiomas.md) | Los textos del motor en español o en inglés, y cómo cambiar algunos. |
-| [Sonido y ajustes](sonido-y-ajustes.md) | Música por zonas, efectos y ajustes guardados. |
-| [Fps, mando y CSS](plataforma.md) | Tope y contador de fps, mando, puntero y el CSS que hace falta. |
-| [Herramientas](herramientas.md) | Recorrido automático, revisión de mapas, autotile y música por código. |
+| [Battles](battles.md) | Catalog, `Battle`, `runBattle`, rules and texts, custom status effects. |
+| [Battle scene](battle-scene.md) | `TurnBattleScene`: the drawn battle screen and its hooks. |
+| [Game systems](systems.md) | Bestiary, automatic player and back-to-back battles. |
+| [Events and custom commands](events.md) | The event language, the interpreter and your own commands. |
+| [Save, progress and slots](save-and-progress.md) | `RpgState`, the level curve, save slots and checking saved data. |
+| [Tile map](map.md) | Collision, events, blocks, ice, encounters, characters and maps written as characters. |
+| [Base scenes](scenes.md) | `GridMapScene`, `UiScene`, `createHost` and menu-driven battles. |
+| [Title, splash and surroundings](title-splash-ambient.md) | The title scene and menu, the splash screen, weather, water and particles on the map. |
+| [Interface](ui.md) | `UiKit`: dialogue, lists, choices, toasts, cards and the zone name. |
+| [Menus](menus.md) | Items, equipment, formation, shop, slots, options, naming, bestiary, travel map, credits and title. |
+| [Debug menu](debug.md) | A debug menu with ready-made entries, and helpers to build yours. |
+| [Text and buttons](text.md) | Text codes, colors and drawn buttons. |
+| [Localization](localization.md) | The engine's texts in Spanish or English, and how to change some. |
+| [Sound and settings](sound-and-settings.md) | Music by zone, sound effects and saved settings. |
+| [Fps, gamepad, desktop and CSS](platform.md) | Fps limit and counter, gamepad, pointer, the desktop bridge and the CSS you need. |
+| [Desktop app](desktop.md) | An Electron template: `app://` protocol, sandbox, single instance, fullscreen and quitting. |
+| [Tools](tools.md) | Captures with Playwright, story walker, map checks, autotile and music from code. |
