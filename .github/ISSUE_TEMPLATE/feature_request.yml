@@ -1,0 +1,21 @@
+name: Feature request
+description: Something the engine could do for your game.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you need
+      description: What your game is trying to do and why the engine gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Proposed solution
+      description: How it could look (an option, a hook, a new module). Keep in mind the engine stays game-agnostic.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Workarounds you tried.

@@ -61,3 +61,24 @@ jobs:
         run: npm publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Cada etiqueta v* crea su release en GitHub con la sección de esa versión del CHANGELOG.
+  release:
+    needs: check
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release notes from the CHANGELOG
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v v="$v" '/^## /{p=($2==v); next} p' CHANGELOG.md > notes.md
+          printf '\nInstall: `npm install --save-dev tenfold-engine@%s`\n' "$v" >> notes.md
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 && exit 0
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Tenfold Engine ${GITHUB_REF_NAME#v}" --notes-file notes.md

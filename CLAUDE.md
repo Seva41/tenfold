@@ -42,7 +42,10 @@ anota en los tres.
   siempre el mismo; si un cambio en el combate lo hace perder, ajustar el ejemplo, no la prueba.
 - GitHub Actions (`.github/workflows/ci.yml`) corre tipos, pruebas y el ejemplo en cada push y pull request. Con cada etiqueta `v*`
   (o a mano, con «Run workflow») publica además en GitHub Packages como `@seva41/tenfold-engine`, solo para que el
-  paquete salga en el lateral del repo; npm (`tenfold-engine`) lo publica el usuario.
+  paquete salga en el lateral del repo; npm (`tenfold-engine`) lo publica el usuario. Con cada etiqueta crea también la release
+  de GitHub con la sección de esa versión del CHANGELOG (el título de cada sección tiene que ser `## <versión>`).
+  Contribución, conducta y seguridad: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` (en inglés); plantillas de
+  issues y PR y Dependabot en `.github/`.
 - Commits: agregar los archivos por nombre o carpeta, no con `git add -A` (en la 0.7.0 se colaron capturas).
 - Pruebas en `tests/` con un catálogo mínimo propio (`tests/fixtures/catalog.ts`). `tests/battle.test.ts` guarda una
   instantánea de un combate con semilla: si cambia sin querer, se tocó el orden de las llamadas al azar.

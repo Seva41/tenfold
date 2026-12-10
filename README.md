@@ -25,7 +25,8 @@
   <a href="#example">Example</a> ·
   <a href="#modules">Modules</a> ·
   <a href="docs/README.md">Guide</a> ·
-  <a href="#development">Development</a>
+  <a href="#development">Development</a> ·
+  <a href="#contributing">Contributing</a>
 </p>
 
 ---
@@ -414,6 +415,12 @@ its changes in `CHANGELOG.md`. Documentation is in English; source comments are 
 A fan with ten folds ("ten fold"), in `src/brand/`: `logo.svg` and 512, 256, 128 and 64 px PNGs. You can show it in
 your game (`tenfold-engine/brand/logo-256.png`), for example on a "made with Tenfold Engine" screen: `SplashScene` with
 `style: 'logo'` shows it large with the engine's name below.
+
+## Contributing
+
+Issues and pull requests are welcome, in English or Spanish. See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup,
+the checks and the ground rules, and the [Code of Conduct](CODE_OF_CONDUCT.md). To report a vulnerability, follow the
+[Security Policy](SECURITY.md).
 
 ## License
 

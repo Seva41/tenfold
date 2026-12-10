@@ -1,0 +1,31 @@
+name: Bug report
+description: Something in the engine doesn't work as documented.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The `tenfold-engine` version (or tag) you use.
+      placeholder: 0.8.1
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: The smallest code or steps that show it. A seed (`seeded(n)`) helps for battles.
+      render: ts
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: Browser or Node version, OS, bundler, Electron if any.
+      placeholder: Chrome 140, macOS 15, Vite 8

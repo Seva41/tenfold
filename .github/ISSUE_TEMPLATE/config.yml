@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Guide
+    url: https://github.com/Seva41/tenfold/blob/main/docs/README.md
+    about: The guide by topic, with examples.
+  - name: Security vulnerability
+    url: https://github.com/Seva41/tenfold/security/advisories/new
+    about: Report it privately, not as an issue.
