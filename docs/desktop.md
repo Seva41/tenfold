@@ -5,10 +5,14 @@ Electron's security practices already in place.
 
 What `createDesktopApp` does:
 
-- It serves the game from `app://game/` instead of `file://`, and nothing outside the game's folder. The page doesn't
-  get `file://` privileges, and `'self'` in your content security policy means only the game.
-- The window runs with `sandbox`, without Node and with `contextIsolation`. It doesn't navigate, open windows or embed
-  pages.
+- It serves the game from `app://game/` instead of `file://`, and nothing outside the game's folder (a symbolic link
+  inside it can't lead out either). The page doesn't get `file://` privileges, and `'self'` in your content security
+  policy means only the game.
+- Every response carries `X-Content-Type-Options: nosniff`, and HTML carries a content security policy
+  (`DEFAULT_CSP`, or yours with `csp`), so the policy holds even if your `index.html` doesn't set one. Only `GET` and
+  `HEAD` are answered.
+- Every window runs with `sandbox` (`app.enableSandbox()`), without Node and with `contextIsolation`. It doesn't
+  navigate, open windows or embed pages.
 - It denies every permission except fullscreen.
 - Only one copy runs at a time: two would overwrite each other's saves in `localStorage`. Opening a second one brings
   the first to the front.
@@ -28,14 +32,24 @@ createDesktopApp({
   dist: path.join(__dirname, '..', 'dist'),
   title: 'My RPG',
   userDataEnv: 'MYGAME_USER_DATA',            // another data folder when unpackaged, for tests
-  ipc: (ipcMain, fromGame) => { /* your own messages; check fromGame(e) */ },
+  ipc: (ipcMain, fromGame, game) => {          // your own messages
+    game.handle('save:export', (e, data) => { /* only the game's main page gets here */ });
+  },
   beforeWindow: () => { /* e.g. migrate old data */ },
 });
 ```
 
 Other options: `width` and `height` (1152×648, the restored size), `maximize` (true), `icon` (by default `icon.ico` on
-Windows and `icon.png` elsewhere, inside `dist`), `background` (`'#000000'`, while loading) and `preload` (by default
-`preload.cjs` next to the main file).
+Windows and `icon.png` elsewhere, inside `dist`), `background` (`'#000000'`, while loading), `preload` (by default
+`preload.cjs` next to the main file) and `csp` (the policy sent with the HTML; `false` sends none).
+
+**Your own messages.** `game.on` and `game.handle` work like `ipcMain.on` and `ipcMain.handle`, but only the game's
+main page (served from `app://game/`, not a frame inside it) reaches your listener: anything else gets `null` from a
+`sendSync` and a rejected `invoke`. Prefer them over `ipcMain` plus `fromGame(e)`, which is easy to forget in one
+handler. Treat every argument as untrusted all the same: check its type and size before using it.
+
+**Testing the protocol.** `createServe(dist, { csp })` is the `app://` handler on its own, and the module only loads
+Electron inside `createDesktopApp`, so you can test it in Node with `new Request('app://game/...')`.
 
 **Copy, don't require from `node_modules`.** If Tenfold is in `devDependencies` (the usual case: Vite bundles the
 rest), the installer doesn't include it. Copy `desktop/main.cjs` and `desktop/preload.cjs` into your Electron folder
@@ -49,12 +63,16 @@ In the game, [`tenfold-engine/platform/desktop`](platform.md) tells whether it r
 
 The template covers the window and the protocol. Two more things belong to your build:
 
-- **A content security policy** in `index.html`, for the production build only (Vite's dev server injects inline
-  code): `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:;
-  connect-src 'self'`. Keep your page's CSS in a file, not inline.
+- **A content security policy** in `index.html` too, for the production build only (Vite's dev server injects inline
+  code), so the browser build is covered and the app is covered twice. The template's `DEFAULT_CSP` works with Phaser:
+  `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:;
+  connect-src 'self' data: blob:; font-src 'self' data:; worker-src 'none'; object-src 'none'; frame-src 'none';
+  base-uri 'none'; form-action 'none'`. Keep your page's CSS in a file, not inline. `base-uri` and `form-action` don't
+  fall back to `default-src`, so they have to be there.
 - **Electron fuses** (with electron-builder, `build.electronFuses`): turn off `runAsNode`,
   `enableNodeOptionsEnvironmentVariable` and `enableNodeCliInspectArguments`; turn on
   `onlyLoadAppFromAsar`, `enableEmbeddedAsarIntegrityValidation` and `enableCookieEncryption`; and turn off
   `grantFileProtocolExtraPrivileges`.
 
-Set `devTools` off in packaged builds; the template already does (`devTools: !app.isPackaged`).
+Set `devTools` off in packaged builds; the template already does (`devTools: !app.isPackaged`). Sign and notarize your
+installers, and leave the debug menu out of the build you ship ([Debug](debug.md)).

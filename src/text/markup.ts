@@ -21,8 +21,9 @@ export function parseText(raw: string, heroName: string, base = TEXT_COLORS[0], 
   const src = raw
     .replace(/<\/?center>/gi, '')
     .replace(/\s*<br>\s*/gi, '\n')
-    .replace(/\\N\[1\]/gi, heroName)
-    .replace(/\\G/g, opts.money ? ` ${opts.money}` : '')
+    // Con una función y no con el texto: un nombre con `$'` o `$&` se insertaría como patrón de reemplazo.
+    .replace(/\\N\[1\]/gi, () => heroName)
+    .replace(/\\G/g, () => (opts.money ? ` ${opts.money}` : ''))
     .replace(/\\I\[\d+\]/gi, '')
     .replace(/\\[{}^!.|]/g, '');
   const lines: Span[][] = [];

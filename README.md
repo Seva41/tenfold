@@ -156,7 +156,8 @@ code, so you can read it, debug it and step through it as if it were your own.
 - Xbox, PlayStation or Nintendo gamepads turned into keys, with each brand's button style.
 - Fullscreen in the browser and in Electron.
 - A hardened Electron desktop app template:
-  - served from `app://`, with sandbox and locked navigation;
+  - served from `app://` with a content security policy, with sandbox and locked navigation;
+  - IPC that only the game's main page reaches;
   - a single running copy;
   - fullscreen and Quit through a minimal bridge.
 - Saved settings that are validated when read.
@@ -313,7 +314,7 @@ npm run example:check   # plays it in headless Chromium at several resolutions a
 | `scenes/battle` | Drawn battle scene (`TurnBattleScene`), with its configuration and hooks. | yes |
 | `scenes/splash`, `scenes/title` | Splash screen (`SplashScene`), engine seal (`madeWith`) and large logo (`engineMark`); title scene (`TitleScene`). | yes |
 | `rpg/state`, `rpg/progress` | Base save state (`PartyState`, `RpgState`) and level curve (`createProgression`). | no |
-| `save/slots`, `save/sanitize` | Save slots and validation of what is read. | no |
+| `save/slots`, `save/sanitize` | Save slots and validation of what is read (never inherited keys such as `__proto__` or `constructor`). | no |
 | `text/markup`, `text/spanish` | Text codes in colored runs and line wrapping; Spanish opening marks. | no |
 | `text/locale` | The engine's texts in Spanish and English (`uiText`, `setLocale`). | no |
 | `audio/sound` | Zone music and sound effects with Web Audio. | no |

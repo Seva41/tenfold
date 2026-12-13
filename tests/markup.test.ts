@@ -4,6 +4,13 @@ import { parseText, TEXT_COLORS, wrap } from '../src/text/markup';
 import { openingMarks } from '../src/text/spanish';
 
 describe('texto con códigos', () => {
+  it('el nombre del protagonista se pone tal cual, aunque tenga $', () => {
+    const line = (hero: string) => parseText('Hola \\N[1], bienvenido', hero).lines[0].map(x => x.text).join('');
+    expect(line("$'")).toBe("Hola $', bienvenido");
+    expect(line('$&$1$$')).toBe('Hola $&$1$$, bienvenido');
+    expect(parseText('5\\G', 'Ana', '#fff', { money: "$'" }).lines[0].map(x => x.text).join('')).toBe("5 $'");
+  });
+
   it('colores, protagonista, moneda y saltos de línea', () => {
     const p = parseText('Hola \\N[1]: \\C[2]rojo\\C[0] y 5\\G<br>fin', 'Ana', '#fff', { money: 'Oro' });
     expect(p.lines).toEqual([

@@ -58,7 +58,9 @@ export function createSaveSlots<T>(cfg: SaveSlotsConfig): SaveSlots<T> {
     let info: SlotInfo<T> | null = null;
     try {
       const v = JSON.parse(raw) as { savedAt?: unknown; data?: T };
-      if (v && typeof v === 'object' && v.data !== undefined) info = { slot, savedAt: Number(v.savedAt) || 0, data: v.data };
+      // `savedAt` finito: una ranura editada con Infinity sería siempre la más nueva.
+      const at = typeof v?.savedAt === 'number' && Number.isFinite(v.savedAt) ? Math.max(0, v.savedAt) : 0;
+      if (v && typeof v === 'object' && v.data !== undefined) info = { slot, savedAt: at, data: v.data };
     } catch { /* ilegible: cuenta como vacía */ }
     cache.set(slot, { raw, info });
     return info;

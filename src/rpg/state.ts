@@ -6,7 +6,7 @@ import type { Battle, Combatant } from '../battle/battle';
 import type { ActorDef, ItemDef, Stats } from '../battle/types';
 import type { Cond } from '../events/dsl';
 import { checkCond, type EventState } from '../events/interp';
-import { count, finite, isPrimitive, isRecord, record } from '../save/sanitize';
+import { count, finite, int, isPrimitive, isRecord, own, record, safeKey } from '../save/sanitize';
 import type { ActorProgress, EquipSlot, Progression } from './progress';
 
 /** Lo que `PartyState` guarda. */
@@ -35,8 +35,8 @@ export class PartyState implements EventState {
 
   check(c: Cond, map: number, event: number): boolean { return checkCond(c, this, map, event); }
   /** Valor de una variable. Un juego lo cambia para calcular algunas en vez de guardarlas. */
-  varValue(name: string): number { return this.vars[name] ?? 0; }
-  count(id: string) { return this.items[id] ?? 0; }
+  varValue(name: string): number { return own(this.vars, name) ?? 0; }
+  count(id: string) { return own(this.items, id) ?? 0; }
   addItem(id: string, n: number) {
     const v = Math.max(0, this.count(id) + n);
     if (v) this.items[id] = v; else delete this.items[id];
@@ -75,7 +75,7 @@ export class PartyState implements EventState {
    */
   readParty(d: unknown, known: (id: string) => boolean = () => true) {
     const v = isRecord(d) ? d : {};
-    const members = (l: unknown) => [...new Set(Array.isArray(l) ? l.filter((id): id is string => typeof id === 'string' && known(id)) : [])];
+    const members = (l: unknown) => [...new Set(Array.isArray(l) ? l.filter((id): id is string => typeof id === 'string' && safeKey(id) && known(id)) : [])];
     this.party = members(v.party);
     this.reserve = members(v.reserve).filter(id => !this.party.includes(id));
     this.flags = record(v.flags, isPrimitive, Boolean);
@@ -101,19 +101,18 @@ export abstract class RpgState<S extends string = EquipSlot> extends PartyState 
   abstract itemDef(id: string): ItemDef;
 
   private defOf(id: string): ActorDef {
-    const def = this.actorDef(id);
+    const def = safeKey(id) ? this.actorDef(id) : undefined;
     if (!def) throw new Error(`Integrante desconocido: ${id}`);
     return def;
   }
 
   /** Progreso de un integrante; si todavía no existe, lo crea al nivel promedio del grupo. */
   actor(id: string): ActorProgress<S> {
-    if (!this.actors[id]) {
-      const levels = [...this.party, ...this.reserve].map(a => this.actors[a]?.level).filter((l): l is number => !!l);
-      const level = levels.length ? Math.round(levels.reduce((a, b) => a + b, 0) / levels.length) : 1;
-      this.actors[id] = this.progression.newActor(this.defOf(id), level);
-    }
-    return this.actors[id];
+    const had = own(this.actors, id);
+    if (had) return had;
+    const levels = [...this.party, ...this.reserve].map(a => own(this.actors, a)?.level).filter((l): l is number => !!l);
+    const level = levels.length ? Math.round(levels.reduce((a, b) => a + b, 0) / levels.length) : 1;
+    return (this.actors[id] = this.progression.newActor(this.defOf(id), level));
   }
 
   /** Estadísticas de un integrante con lo que lleva puesto. */
@@ -182,12 +181,45 @@ export abstract class RpgState<S extends string = EquipSlot> extends PartyState 
     return { exp, gold, drops, levelUps };
   }
 
-  /** Objetos del inventario que el integrante puede ponerse en ese espacio (`ItemDef.kind` igual al espacio). */
+  /** El integrante puede ponerse ese objeto en ese espacio (`ItemDef.kind` igual al espacio y, si hay `users`, está ahí). */
+  canEquip(actorId: string, slot: S, itemId: string): boolean {
+    if (!safeKey(itemId)) return false;
+    let d: ItemDef | undefined;
+    try { d = this.itemDef(itemId); } catch { return false; }
+    return !!d && d.kind === slot && (!d.users || d.users.includes(actorId));
+  }
+
+  /** Objetos del inventario que el integrante puede ponerse en ese espacio. */
   equippable(actorId: string, slot: S): string[] {
-    return Object.keys(this.items).filter(id => {
-      const d = this.itemDef(id);
-      return d.kind === slot && (!d.users || d.users.includes(actorId));
-    });
+    return Object.keys(this.items).filter(id => this.canEquip(actorId, slot, id));
+  }
+
+  /**
+   * Lee el progreso de los integrantes de una partida guardada (lo que se guardó de `actors`), revisando cada valor:
+   * solo integrantes que existen (`actorDef`); nivel entero entre 1 y `maxLevel`; experiencia finita, cero o más (cero
+   * en el nivel máximo); en cada espacio de equipo, un objeto que ese integrante puede ponerse; vida y magia enteras
+   * entre 0 y el máximo con ese equipo (llenas si faltan). Lo demás se descarta, incluidas claves como `__proto__`. Un
+   * juego que guarda más cosas por integrante las lee aparte. No lanza errores.
+   */
+  readActors(d: unknown) {
+    const p = this.progression, out: Record<string, ActorProgress<S>> = {};
+    for (const [id, v] of Object.entries(isRecord(d) ? d : {})) {
+      if (!safeKey(id) || !isRecord(v)) continue;
+      let def: ActorDef | undefined;
+      try { def = this.actorDef(id); } catch { continue; }
+      if (!def) continue;
+      const level = int(v.level, 1, Math.max(1, p.maxLevel), 1);
+      const st = { level, exp: level >= p.maxLevel || !count(v.exp) ? 0 : Math.floor(v.exp), hp: 0, mp: 0 } as ActorProgress<S>;
+      for (const slot of p.slots) {
+        const item = v[slot];
+        if (typeof item === 'string' && this.canEquip(id, slot, item)) (st as Record<string, unknown>)[slot] = item;
+      }
+      const max = p.statsOf(def, st);
+      st.hp = int(v.hp, 0, Math.max(0, max.hp), max.hp);
+      st.mp = int(v.mp, 0, Math.max(0, max.mp), max.mp);
+      out[id] = st;
+    }
+    this.actors = out;
   }
 
   /** Pone un objeto (o nada) en un espacio; lo que estaba puesto vuelve al inventario. */

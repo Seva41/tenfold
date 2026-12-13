@@ -6,8 +6,8 @@ Tenfold is in 0.x: only the latest minor version receives fixes.
 
 | Version | Supported |
 | --- | :---: |
-| 0.9.x | yes |
-| < 0.9 | no |
+| 0.10.x | yes |
+| < 0.10 | no |
 
 ## Reporting a vulnerability
 
@@ -18,5 +18,8 @@ affected version, how to reproduce it and its impact.
 You can expect a first answer within a week. Once a fix is released, the advisory is published with credit to the
 reporter, unless you prefer otherwise.
 
-Areas where security matters most: the desktop template (`desktop/`: protocol handler, sandbox, IPC bridge) and the
-validation of saved data (`save/sanitize`).
+Areas where security matters most: the desktop template (`desktop/`: protocol handler, content security policy,
+sandbox, IPC bridge), the validation of saved data (`save/sanitize`, `readParty`, `readActors`) and the release
+pipeline (`.github/workflows/ci.yml`: npm releases come only from CI, with provenance).
+
+To check that a release came from this repository: `npm audit signatures`, or the provenance shown on its npm page.

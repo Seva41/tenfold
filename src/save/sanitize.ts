@@ -2,8 +2,18 @@
 // versión o estar editados a mano. Estas funciones dejan pasar solo valores del tipo esperado y nunca copian claves que
 // cambien el prototipo de un objeto o tapen sus métodos. Sin Phaser.
 
-/** Claves que, copiadas a un objeto, le cambian el prototipo o tapan lo que hereda. */
-export const UNSAFE_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
+/**
+ * Claves que, copiadas a un objeto, le cambian el prototipo o tapan lo que hereda: `__proto__`, `prototype` y todo lo
+ * que un objeto común hereda de `Object.prototype` (`constructor`, `hasOwnProperty`, `toString`...).
+ */
+export const UNSAFE_KEYS: ReadonlySet<string> = new Set(['__proto__', 'prototype', ...Object.getOwnPropertyNames(Object.prototype)]);
+
+/**
+ * El valor de una clave propia de `o`, o undefined. Para buscar en un registro por un nombre que viene de afuera: con
+ * `o[k]`, un nombre como `constructor` o `toString` devuelve lo que el objeto hereda (una función, que cuenta como verdadero).
+ */
+export const own = <T>(o: Readonly<Record<string, T>> | null | undefined, k: string): T | undefined =>
+  (o && Object.hasOwn(o, k) ? o[k] : undefined);
 
 export const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 export const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -19,12 +29,21 @@ export const int = (v: unknown, min: number, max: number, def: number) => (finit
 /** Una coordenada o un id de mapa: entero, cero o más. */
 export const tile = (v: unknown) => Math.max(0, Math.floor(num(v, 0)));
 export const bool = (v: unknown, def: boolean) => (typeof v === 'boolean' ? v : def);
-/** Un texto no vacío (recortado a `max` caracteres), o `def`. */
-export const str = (v: unknown, def: string, max = Infinity) => (typeof v === 'string' && v.trim() ? v.slice(0, max) : def);
+/** Un texto no vacío (recortado a `max` caracteres, sin partir un carácter en dos), o `def`. */
+export const str = (v: unknown, def: string, max = Infinity) => {
+  if (typeof v !== 'string' || !v.trim()) return def;
+  if (v.length <= max) return v;
+  // Si el corte cae entre las dos mitades de un emoji u otro carácter fuera del plano básico, se corta antes.
+  const cut = v.slice(0, max);
+  return /[\uD800-\uDBFF]$/.test(cut) ? cut.slice(0, -1) : cut;
+};
 /** Uno de los valores de `list`, o `def`. */
 export const oneOf = <T>(list: readonly T[], v: unknown, def: T): T => (list.includes(v as T) ? v as T : def);
 /** Los números finitos de una lista (una lista vacía si no lo es). */
 export const numList = (v: unknown): number[] => (Array.isArray(v) ? v.filter(finite) : []);
+
+/** Una clave que se puede copiar a un objeto común (no está en `UNSAFE_KEYS`). */
+export const safeKey = (k: string) => !UNSAFE_KEYS.has(k);
 
 /** Copia un registro guardado: solo claves propias y seguras, y valores que pasan `ok` (transformados con `map`). */
 export function record<T, U = T>(v: unknown, ok: (x: unknown) => x is T, map: (x: T) => U = x => x as unknown as U): Record<string, U> {

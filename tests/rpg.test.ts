@@ -115,3 +115,60 @@ describe('estado de partida', () => {
     expect(s.actor('ana').hp).toBe(s.stats('ana').hp);
   });
 });
+
+describe('progreso guardado de los integrantes', () => {
+  const leer = (actors: unknown, party = ['ana']) => {
+    const s = new Partida();
+    s.readParty({ party });
+    s.readActors(actors);
+    return s;
+  };
+
+  it('lee lo que guarda y lo vuelve a leer igual', () => {
+    const s = new Partida();
+    s.join('ana'); s.join('caro');
+    s.addItem('espada', 1); s.addItem('baston', 1);
+    s.equip('ana', 'weapon', 'espada'); s.equip('caro', 'weapon', 'baston');
+    s.actor('ana').exp = 7; s.actor('caro').hp = 3;
+    const copia = leer(JSON.parse(JSON.stringify(s.actors)), ['ana', 'caro']);
+    expect(copia.actors).toEqual(s.actors);
+  });
+
+  it('descarta integrantes que no existen, claves peligrosas y valores de otro tipo', () => {
+    const s = leer(JSON.parse(`{
+      "ana": {"__proto__": {"hp": 9999, "inyectado": true}, "level": "alto", "exp": -3, "hp": "x", "mp": 1e9, "weapon": "no_existe", "armor": "espada"},
+      "nadie": {"level": 3}, "constructor": {"level": 2}, "toString": {"level": 2}, "beto": "roto"
+    }`));
+    expect(Object.keys(s.actors)).toEqual(['ana']);
+    const ana = s.actors.ana as Record<string, unknown>;
+    expect(Object.getPrototypeOf(ana)).toBe(Object.prototype);
+    expect(ana.inyectado).toBeUndefined();
+    const max = s.stats('ana');
+    expect(ana).toEqual({ level: 1, exp: 0, hp: max.hp, mp: max.mp });
+  });
+
+  it('nivel, experiencia, vida y magia dentro de lo posible; equipo solo si se lo puede poner', () => {
+    const s = leer({
+      ana: { level: 99.6, exp: 50, hp: -4, mp: 3.7, weapon: 'baston', armor: 'manto' },
+      caro: { level: 2.4, exp: 4.9, hp: 1e9, mp: 0, weapon: 'baston' },
+    }, ['ana', 'caro']);
+    expect(s.actors.ana).toEqual({ level: 10, exp: 0, hp: 0, mp: 4, armor: 'manto' });
+    expect(s.actors.caro).toMatchObject({ level: 2, exp: 4, hp: s.stats('caro').hp, mp: 0, weapon: 'baston' });
+  });
+
+  it('un objeto que el juego no conoce no rompe la lectura', () => {
+    class Estricta extends Partida { override itemDef(id: string) { const d = ITEMS[id]; if (!d) throw new Error(id); return d; } }
+    const s = new Estricta();
+    s.readActors({ ana: { level: 2, exp: 0, hp: 5, mp: 5, weapon: 'no_existe' } });
+    expect(s.actors.ana).toEqual({ level: 2, exp: 0, hp: 5, mp: 5 });
+    s.addItem('no_existe', 1); s.addItem('espada', 1);
+    expect(s.equippable('ana', 'weapon')).toEqual(['espada']);
+  });
+
+  it('un integrante llamado como algo heredado no existe', () => {
+    const s = new Partida();
+    s.readParty({ party: ['constructor', 'toString', 'ana'] }, () => true);
+    expect(s.party).toEqual(['ana']);
+    expect(() => s.actor('constructor')).toThrow('Integrante desconocido');
+  });
+});

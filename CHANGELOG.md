@@ -2,6 +2,53 @@
 
 Tenfold is at 0.x: minor versions may include breaking changes. Each version has its tag `v<version>`.
 
+## 0.10.0
+
+**Security**
+
+From a security review of the engine. No change touches combat: seeded battles give the same results as in 0.9.0.
+
+- `rpg/state`: **`readActors(data)`** reads each party member's saved progress validated: only members `actorDef` knows;
+  a whole level from 1 to `maxLevel`; finite experience, zero or more; in each slot, an item that member can wear; HP
+  and MP from 0 to the maximum (full when missing). Before, the engine validated only what `PartyState` saves, and the
+  example copied `actors` with `Object.assign`: a `"__proto__"` key in an edited save replaced a member's prototype and
+  bad values left their stats as `NaN`.
+- `rpg/state`: **`canEquip(actor, slot, item)`**, what `equippable` and `readActors` use. An item the game doesn't
+  know (its `itemDef` returns nothing or throws) can't be worn and no longer breaks `equippable`.
+- `save/sanitize`: **`UNSAFE_KEYS` covers everything a plain object inherits** (`constructor`, `hasOwnProperty`,
+  `toString`...), not only `__proto__`, `constructor` and `prototype`: `record` no longer copies a key that hides an
+  inherited method. New **`own(record, key)`** (an own key's value, never an inherited one) and **`safeKey`**. `str`
+  no longer cuts a character in two.
+- `events/interp` and `rpg/state`: switches, variables, self switches, items, party members and custom commands are
+  looked up by own keys only. Before, a switch called `constructor` that nobody set was on, `varValue('toString')`
+  returned a function and a custom command `{ t: 'toString' }` ran as if it had a handler. A party member called like
+  something inherited doesn't exist. A `loop` whose `max` isn't a finite number uses the default cap.
+- `text/markup`: the hero's name and the money's name are inserted as they are. A name like `$'` used to be read as a
+  replacement pattern and repeated the rest of the line.
+- `save/slots`: a slot whose `savedAt` isn't a finite number reads as 0. With `Infinity` it was always the latest and the
+  autosave was always "at risk".
+- `desktop/main.cjs`:
+  - every response carries `X-Content-Type-Options: nosniff`, and HTML carries a content security policy
+    (`DEFAULT_CSP`, the one the guide recommended plus `object-src`, `frame-src`, `worker-src`, `base-uri` and
+    `form-action`; another one with `csp`, none with `csp: false`);
+  - only `GET` and `HEAD` are answered;
+  - a symbolic link inside `dist` can't serve a file from outside;
+  - `app.enableSandbox()`: every window is sandboxed;
+  - `cfg.ipc` receives a third argument, `game`, whose `on` and `handle` only let the game's main page through;
+  - `createServe(dist, { csp })` is exported with `DEFAULT_CSP`, and Electron is loaded inside `createDesktopApp`, so
+    the protocol can be tested in Node (`tests/desktop.test.ts`).
+
+  If you copied the template, copy it again; your `ipc` callback keeps working.
+- The example reads its save with `readParty`, `readActors` and `record`, and clamps the position to the map.
+- CI: actions pinned by commit SHA, checkouts without stored credentials, and each `v*` tag published to npm with
+  Trusted Publishing and provenance. Dependabot waits a few days before proposing a fresh release.
+
+**Breaking**
+
+- `UNSAFE_KEYS` is larger: a saved key such as `toString` or `valueOf` is now dropped by `record`.
+- The template's built-in channels answer frames that aren't the game with `null` (`fullscreen:get`) or a rejected
+  `invoke` (`fullscreen:toggle`), instead of `false`.
+
 ## 0.9.0
 
 **Phaser 4.3**

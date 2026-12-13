@@ -11,8 +11,8 @@ anota en los tres.
 - Se publica como TypeScript sin build: `exports` en `package.json` lleva `tenfold-engine/<ruta>` a
   `src/<ruta>.ts`, `tenfold-engine/node/<ruta>` a `node/<ruta>.ts` y `tenfold-engine/desktop/*` a `desktop/`. Se publica
   en npm como `tenfold-engine` (el nombre `tenfold` estaba tomado; un juego puede importarlo como `tenfold` con un alias
-  de npm); cada cambio que un juego necesite sube `version`, lleva su etiqueta `v<versión>` y se publica con
-  `npm publish` (después de `npm pack --dry-run` para revisar qué entra).
+  de npm); cada cambio que un juego necesite sube `version`, lleva su etiqueta `v<versión>` (después de `npm pack --dry-run`
+  para revisar qué entra) y lo publica la CI al subir la etiqueta: no se publica con `npm publish` desde un clon.
 - El combate es determinista con semilla: un cambio que no debería tocar el balance tiene que dejar idéntica la salida
   de los simuladores del juego.
 - `render/graphics` parcha prototipos de Phaser (arcos, alto y sombra de los textos, redondeo con zoom,
@@ -48,10 +48,15 @@ anota en los tres.
   siempre el mismo; si un cambio en el combate lo hace perder, ajustar el ejemplo, no la prueba.
 - GitHub Actions (`.github/workflows/ci.yml`) corre tipos, pruebas y el ejemplo en cada push y pull request. Con cada etiqueta `v*`
   (o a mano, con «Run workflow») publica además en GitHub Packages como `@seva41/tenfold-engine`, solo para que el
-  paquete salga en el lateral del repo; npm (`tenfold-engine`) lo publica el usuario. Con cada etiqueta crea también la release
+  paquete salga en el lateral del repo, y en npm (`tenfold-engine`, trabajo `npm`, entorno `npm`) con Trusted Publishing
+  (OIDC, sin token) y procedencia; falla si la etiqueta no coincide con `version`. Con cada etiqueta crea también la release
   de GitHub con la sección de esa versión del CHANGELOG (el título de cada sección tiene que ser `## <versión>`).
   Contribución, conducta y seguridad: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` (en inglés); plantillas de
   issues y PR y Dependabot en `.github/`.
+- Seguridad: las acciones de GitHub van fijadas por SHA con la versión en un comentario (Dependabot las sube); los
+  `checkout` llevan `persist-credentials: false`. Lo leído de una partida se revisa con `save/sanitize`, `readParty` y
+  `readActors` (nunca `Object.assign` de algo guardado); un registro con nombres que vienen de afuera se lee con `own`.
+  La plantilla de escritorio se prueba en Node con `createServe` (`tests/desktop.test.ts`).
 - Commits: agregar los archivos por nombre o carpeta, no con `git add -A` (en la 0.7.0 se colaron capturas).
 - Pruebas en `tests/` con un catálogo mínimo propio (`tests/fixtures/catalog.ts`). `tests/battle.test.ts` guarda una
   instantánea de un combate con semilla: si cambia sin querer, se tocó el orden de las llamadas al azar.

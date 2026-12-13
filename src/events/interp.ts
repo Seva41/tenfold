@@ -1,6 +1,7 @@
 // Intérprete de eventos: recorre los comandos de una página y le pide al `Host` lo que se ve o se oye (diálogos,
 // transferencias, combates...). No sabe de Phaser: el juego implementa el host con sus escenas; las herramientas
 // (pruebas, un bot que juega solo), sin gráficos.
+import { own } from '../save/sanitize';
 import type { CmpOp, Cmd, Cond, CoreCmd, CustomCmd, Dir, EffectCmd, EventPage, MapEvent, RouteStep, SayCmd, Target } from './dsl';
 
 export type BattleResult = 'win' | 'lose' | 'escape';
@@ -56,15 +57,18 @@ export function compare(a: number, op: CmpOp, v: number): boolean {
   }
 }
 
-/** Resuelve una condición del motor sobre una partida. */
+/**
+ * Resuelve una condición del motor sobre una partida. Los registros se leen solo por claves propias: un interruptor
+ * llamado `constructor` que nadie activó es falso, no lo que el objeto hereda.
+ */
 export function checkCond(c: Cond, s: CondSource, map: number, event: number): boolean {
   switch (c.k) {
-    case 'flag': return !!s.flags[c.name] === c.v;
-    case 'self': return !!s.self[selfKey(map, event, c.key)] === c.v;
+    case 'flag': return !!own(s.flags, c.name) === c.v;
+    case 'self': return !!own(s.self, selfKey(map, event, c.key)) === c.v;
     case 'actor': return (s.hasActor ? s.hasActor(c.id) : !!s.party?.includes(c.id)) === c.v;
     case 'active': return !!s.party?.includes(c.id) === c.v;
-    case 'item': return ((s.count ? s.count(c.id) : s.items?.[c.id] ?? 0) > 0) === c.v;
-    case 'var': return compare(s.varValue ? s.varValue(c.name) : s.vars[c.name] ?? 0, c.op, c.v);
+    case 'item': return ((s.count ? s.count(c.id) : own(s.items, c.id) ?? 0) > 0) === c.v;
+    case 'var': return compare(s.varValue ? s.varValue(c.name) : own(s.vars, c.name) ?? 0, c.op, c.v);
     case 'gold': return compare(s.gold ?? 0, c.op, c.v);
     case 'all': return c.of.every(x => checkCond(x, s, map, event));
     case 'any': return c.of.some(x => checkCond(x, s, map, event));
@@ -171,7 +175,7 @@ async function exec<X extends CustomCmd>(cmds: Cmd<X>[], ctx: Ctx<X>): Promise<F
         break;
       }
       case 'loop': {
-        for (let i = 0, max = c.max ?? LOOP_MAX; i < max; i++) {
+        for (let i = 0, max = Number.isFinite(c.max) ? c.max! : LOOP_MAX; i < max; i++) {
           const f = await exec(c.cmds, ctx);
           if (f === Flow.Exit) return f;
           if (f === Flow.Break) break;
@@ -182,7 +186,7 @@ async function exec<X extends CustomCmd>(cmds: Cmd<X>[], ctx: Ctx<X>): Promise<F
       case 'flag': state.flags[c.name] = c.v; host.refresh(); break;
       case 'self': state.self[selfKey(ctx.map, ctx.event, c.key)] = c.v; host.refresh(); break;
       case 'var': {
-        const a = state.vars[c.name] ?? 0;
+        const a = own(state.vars, c.name) ?? 0;
         state.vars[c.name] = c.op === 'rand' ? c.v + Math.floor((ctx.rng ?? Math.random)() * (c.max - c.v + 1)) : applyOp(a, c.op, c.v);
         host.refresh();
         break;
@@ -213,7 +217,7 @@ async function exec<X extends CustomCmd>(cmds: Cmd<X>[], ctx: Ctx<X>): Promise<F
       case 'tutorial': {
         // Cada tutorial sale una sola vez por partida.
         const key = tutorialFlag(c.id);
-        if (state.flags[key]) break;
+        if (own(state.flags, key)) break;
         state.flags[key] = true;
         await host.tutorial(c.id);
         break;
@@ -252,8 +256,9 @@ export function createInterpreter<X extends CustomCmd = never, S extends EventSt
       const full: Ctx<X, S, H> = {
         ...ctx,
         custom: c => {
-          const h = (handlers as unknown as Record<string, (cmd: X, ctx: Ctx<X, S, H>) => Promise<boolean | void> | boolean | void>)[c.t];
-          if (!h) throw new Error(`Comando desconocido: ${c.t}`);
+          // Solo los manejadores propios: `toString` o `constructor` no son comandos del juego.
+          const h = own(handlers as unknown as Record<string, (cmd: X, ctx: Ctx<X, S, H>) => Promise<boolean | void> | boolean | void>, c.t);
+          if (typeof h !== 'function') throw new Error(`Comando desconocido: ${c.t}`);
           return h(c, full);
         },
       };

@@ -1,6 +1,6 @@
 // Datos guardados: revisión de valores y ranuras de guardado.
 import { describe, expect, it } from 'vitest';
-import { bool, count, int, isRecord, num, numList, oneOf, record, str, tile } from '../src/save/sanitize';
+import { bool, count, int, isRecord, num, numList, oneOf, own, record, safeKey, str, tile, UNSAFE_KEYS } from '../src/save/sanitize';
 import { createSaveSlots, dirtyTracker, type SlotStorage } from '../src/save/slots';
 
 function memory(): SlotStorage & { reads: number; map: Map<string, string> } {
@@ -39,6 +39,30 @@ describe('revisión de datos guardados', () => {
   });
 });
 
+describe('claves heredadas', () => {
+  it('un registro guardado no tapa lo que un objeto hereda', () => {
+    const raw = JSON.parse('{"llave": true, "hasOwnProperty": true, "toString": true, "valueOf": 1, "isPrototypeOf": true, "__defineGetter__": true}');
+    const out = record(raw, (x): x is unknown => true);
+    expect(Object.keys(out)).toEqual(['llave']);
+    expect(Object.hasOwn(out, 'llave')).toBe(true);
+    for (const k of Object.getOwnPropertyNames(Object.prototype)) expect(UNSAFE_KEYS.has(k) && !safeKey(k)).toBe(true);
+    expect(safeKey('pocion')).toBe(true);
+  });
+
+  it('own solo devuelve claves propias', () => {
+    const o: Record<string, number> = { a: 1 };
+    expect(own(o, 'a')).toBe(1);
+    expect(own(o, 'constructor')).toBeUndefined();
+    expect(own(o, 'toString')).toBeUndefined();
+    expect(own(undefined, 'a')).toBeUndefined();
+  });
+
+  it('str no parte un carácter en dos', () => {
+    expect(str('ab😀', '', 3)).toBe('ab');
+    expect(str('ab😀', '', 4)).toBe('ab😀');
+  });
+});
+
 describe('ranuras de guardado', () => {
   it('guarda, lee, borra y sabe cuál es la más reciente', () => {
     let t = 100;
@@ -67,6 +91,18 @@ describe('ranuras de guardado', () => {
     const slots = createSaveSlots({ prefix: 'j.', slots: [1, 2], storage: store });
     expect(slots.read(1)).toBeNull();
     expect(slots.read(2)?.data).toEqual({ viejo: true });
+  });
+
+  it('una fecha que no es un número finito cuenta como la más vieja', () => {
+    const store = memory();
+    store.map.set('j.1', '{"savedAt": 1e999, "data": 1}');
+    store.map.set('j.2', JSON.stringify({ savedAt: 'mañana', data: 2 }));
+    store.map.set('j.3', JSON.stringify({ savedAt: 10, data: 3 }));
+    const slots = createSaveSlots({ prefix: 'j.', slots: [1, 2, 3], autoSlot: 1, storage: store });
+    expect(slots.read(1)?.savedAt).toBe(0);
+    expect(slots.read(2)?.savedAt).toBe(0);
+    expect(slots.latest()).toBe(3);
+    expect(slots.autosaveAtRisk()).toBe(false);
   });
 
   it('no vuelve a interpretar una ranura que no cambió', () => {

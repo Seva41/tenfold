@@ -5,6 +5,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Una versión recién publicada espera unos días antes de proponerse: si alguien publica algo malicioso con la cuenta
+    # de un mantenedor, suele descubrirse y retirarse antes. Las actualizaciones de seguridad no esperan.
+    cooldown:
+      default-days: 5
+      semver-major-days: 14
     groups:
       dev-dependencies:
         dependency-type: development
@@ -13,3 +18,5 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7

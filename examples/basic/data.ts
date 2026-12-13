@@ -8,6 +8,7 @@ import type { Cmd, EventPage, MapEvent } from '../../src/events/dsl';
 import { parseCodeMap, type CodeMapSource, type ParsedCodeMap } from '../../src/map/codemap';
 import { createProgression } from '../../src/rpg/progress';
 import { RpgState } from '../../src/rpg/state';
+import { count, finite, int, isRecord, isStringList, oneOf, own, record } from '../../src/save/sanitize';
 import { CH, T } from './art';
 
 // ---------- Combate ----------
@@ -64,29 +65,35 @@ export const ACTORS: Record<string, ActorDef> = {
 
 const curve = createProgression({ maxLevel: 20, expToNext: n => 20 + n * 15, bonus: id => ITEMS[id]?.bonus });
 
+const DIRS = ['down', 'left', 'right', 'up'] as const;
+const isFoeLog = (v: unknown): v is FoeLog => isRecord(v) && count(v.seen) && count(v.won) && finite(v.lv) && finite(v.hp)
+  && Array.isArray(v.maps) && v.maps.every(finite);
+
 /** La partida: interruptores, objetos, oro y equipo vienen del motor; aquí, dónde está el jugador. */
 export class Save extends RpgState {
   map = 1;
   x = 4;
   y = 9;
-  dir: 'down' | 'left' | 'right' | 'up' = 'down';
+  dir: (typeof DIRS)[number] = 'down';
   /** Bestiario (battle/bestiary): lo visto de cada enemigo y los elementos descubiertos. */
   foes: Record<string, FoeLog> = {};
   bestiary: Record<string, string[]> = {};
   get progression() { return curve; }
-  actorDef(id: string) { return ACTORS[id]; }
+  actorDef(id: string) { return own(ACTORS, id); }
   itemDef(id: string) { return ITEMS[id]; }
   get heroName() { return ACTORS.ana.name; }
 
   toJSON() { return { ...this.partyJSON(), actors: this.actors, map: this.map, x: this.x, y: this.y, dir: this.dir, foes: this.foes, bestiary: this.bestiary }; }
+  /** Lee una partida guardada revisando cada valor (save/sanitize): puede venir dañada o editada a mano. */
   static fromJSON(d: unknown): Save {
-    const p = new Save(), r = (d ?? {}) as Record<string, unknown>;
-    p.readParty(r, id => !!ACTORS[id]);
-    for (const id of [...p.party, ...p.reserve]) Object.assign(p.actor(id), (r.actors as Record<string, object> | undefined)?.[id] ?? {});
-    if (typeof r.map === 'number' && MAPS[r.map]) Object.assign(p, { map: r.map, x: Number(r.x) || 0, y: Number(r.y) || 0 });
-    // Un ejemplo: se confía en lo guardado (un juego lo revisaría con save/sanitize).
-    if (r.foes && typeof r.foes === 'object') p.foes = JSON.parse(JSON.stringify(r.foes));
-    if (r.bestiary && typeof r.bestiary === 'object') p.bestiary = JSON.parse(JSON.stringify(r.bestiary));
+    const p = new Save(), r = isRecord(d) ? d : {};
+    p.readParty(r, id => !!own(ACTORS, id));
+    p.readActors(r.actors);
+    const map = typeof r.map === 'number' ? own(MAPS, String(r.map)) : undefined;
+    if (map) Object.assign(p, { map: r.map, x: int(r.x, 0, map.meta.width - 1, 0), y: int(r.y, 0, map.meta.height - 1, 0) });
+    p.dir = oneOf(DIRS, r.dir, p.dir);
+    p.foes = record(r.foes, isFoeLog, f => ({ ...f, maps: [...f.maps] }));
+    p.bestiary = record(r.bestiary, isStringList, l => [...l]);
     return p;
   }
 }

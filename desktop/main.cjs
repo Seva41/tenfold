@@ -1,19 +1,22 @@
 // Proceso principal de una app de escritorio con Electron para un juego ya compilado (la carpeta de Vite, `dist/`).
 // Lo que hace, con la seguridad de Electron al día:
 // - sirve el juego desde app://game/ y no desde file:// (la página no tiene los privilegios de file:// y 'self' en la
-//   política de contenido es solo el juego), y nada fuera de la carpeta del juego;
-// - la ventana corre con sandbox, sin Node y con contextIsolation; no navega, no abre ventanas ni incrusta páginas;
+//   política de contenido es solo el juego), y nada fuera de la carpeta del juego (tampoco por un enlace simbólico);
+// - cada respuesta lleva `X-Content-Type-Options: nosniff` y el HTML, la política de contenido (`DEFAULT_CSP`, o la
+//   tuya con `cfg.csp`): rige aunque el juego no la ponga en su index.html;
+// - toda ventana corre con sandbox (`app.enableSandbox`), sin Node y con contextIsolation; no navega, no abre ventanas ni
+//   incrusta páginas;
 // - niega todo permiso salvo la pantalla completa;
 // - una sola copia abierta a la vez (dos pisarían las partidas guardadas en localStorage);
 // - abre maximizada y, restaurada, guarda la proporción; F11, Alt+Enter y Ctrl+Cmd+F alternan la pantalla completa;
 // - el puente (preload.cjs) da al juego la pantalla completa de la ventana (Esc no la cierra) y salir del juego, y solo
-//   atiende a la página principal servida por app://.
+//   atiende a la página principal servida por app:// (los mensajes propios del juego, también: `cfg.ipc` recibe `game`).
 //
 // Uso, en el `main` de tu app (por ejemplo `electron/main.cjs`):
 //   require('tenfold-engine/desktop/main.cjs').createDesktopApp({ dist: path.join(__dirname, '..', 'dist'), title: 'Mi juego' });
 // Si tenfold está en devDependencies, copia este archivo y preload.cjs a tu carpeta de Electron: el instalador solo
 // lleva las dependencias de producción, y un preload con sandbox no puede cargar otros módulos.
-const { app, BrowserWindow, ipcMain, protocol, session } = require('electron');
+// `electron` se carga dentro de createDesktopApp: así `createServe` se puede probar en Node, sin Electron.
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -23,6 +26,55 @@ const MIME = {
   '.ico': 'image/x-icon', '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav',
   '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.md': 'text/plain; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
 };
+
+/**
+ * Política de contenido de fábrica: solo el propio juego; nada de código, estilos, páginas incrustadas ni formularios
+ * de afuera. Phaser arma sus texturas base con imágenes `data:` y `blob:`. Con estilos en un archivo, no en línea.
+ */
+const DEFAULT_CSP = [
+  "default-src 'self'", "script-src 'self'", "style-src 'self'", "img-src 'self' data: blob:", "media-src 'self' data: blob:",
+  "connect-src 'self' data: blob:", "font-src 'self' data:", "worker-src 'none'", "object-src 'none'", "frame-src 'none'",
+  "base-uri 'none'", "form-action 'none'",
+].join('; ');
+
+/**
+ * El manejador del protocolo app:// para la carpeta `dist`: sirve solo archivos de adentro, con su tipo y sin dejar
+ * que el navegador lo adivine, y el HTML con la política de contenido (`csp`; false para no mandarla).
+ * @param {string} dist
+ * @param {{ csp?: string | false }} [opts]
+ * @returns {(request: Request) => Promise<Response>}
+ */
+function createServe(dist, opts = {}) {
+  const DIST = path.resolve(dist);
+  const csp = opts.csp === undefined ? DEFAULT_CSP : opts.csp;
+  const inside = (root, file) => file.startsWith(root + path.sep);
+  /** La carpeta real (sin enlaces simbólicos), o null si no se puede saber (dentro de un asar, por ejemplo). */
+  let realDist = null;
+  const empty = status => new Response('', { status, headers: { 'x-content-type-options': 'nosniff' } });
+  return async function serve(request) {
+    if (request.method !== 'GET' && request.method !== 'HEAD') return empty(405);
+    const url = new URL(request.url);
+    if (url.host !== 'game') return empty(404);
+    let rel;
+    try { rel = decodeURIComponent(url.pathname); } catch { return empty(400); }
+    const file = path.resolve(DIST, `.${rel}`);
+    if (!inside(DIST, file)) return empty(404);
+    try {
+      // Un enlace simbólico dentro de dist no puede llevar a un archivo de afuera.
+      realDist ??= fs.promises.realpath(DIST).catch(() => null);
+      const root = await realDist;
+      if (root) {
+        const real = await fs.promises.realpath(file).catch(() => null);
+        if (real && !inside(root, real)) return empty(404);
+      }
+      const data = await fs.promises.readFile(file);
+      const type = MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream';
+      const headers = { 'content-type': type, 'x-content-type-options': 'nosniff' };
+      if (csp && type.startsWith('text/html')) headers['content-security-policy'] = csp;
+      return new Response(request.method === 'HEAD' ? null : data, { headers });
+    } catch { return empty(404); }
+  };
+}
 
 /**
  * @param {object} cfg
@@ -35,15 +87,19 @@ const MIME = {
  * @param {string} [cfg.background] Color de fondo mientras carga ('#000000').
  * @param {string} [cfg.userDataEnv] Variable de entorno con otra carpeta de datos, solo sin empaquetar (para pruebas que no toquen las partidas de verdad).
  * @param {string} [cfg.preload] El puente (por defecto, preload.cjs junto a este archivo).
- * @param {(ipc: Electron.IpcMain, fromGame: (e: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) => boolean) => void} [cfg.ipc]
- *   Mensajes propios del juego; `fromGame` dice si vienen de su página principal.
+ * @param {string | false} [cfg.csp] Política de contenido del HTML (por defecto `DEFAULT_CSP`; false para no mandarla).
+ * @param {(ipc: Electron.IpcMain, fromGame: (e: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) => boolean, game: GameIpc) => void} [cfg.ipc]
+ *   Mensajes propios del juego. Con `game.on` y `game.handle` solo llegan los de su página principal; con `ipc`
+ *   directamente, `fromGame` dice si vienen de ahí.
  * @param {() => void} [cfg.beforeWindow] Algo que hacer antes de abrir la ventana (por ejemplo, migrar datos).
  */
 function createDesktopApp(cfg) {
+  const { app, BrowserWindow, ipcMain, protocol, session } = require('electron');
   const DIST = path.resolve(cfg.dist);
   const ORIGIN = 'app://game';
   const ICON = cfg.icon ?? path.join(DIST, process.platform === 'win32' ? 'icon.ico' : 'icon.png');
   const W = cfg.width ?? 1152, H = cfg.height ?? 648;
+  app.enableSandbox();
   protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
   if (!app.isPackaged && cfg.userDataEnv && process.env[cfg.userDataEnv]) app.setPath('userData', process.env[cfg.userDataEnv]);
   const primary = app.requestSingleInstanceLock();
@@ -53,18 +109,23 @@ function createDesktopApp(cfg) {
   const fromGame = e => !!mainWindow && !mainWindow.isDestroyed() && e.sender === mainWindow.webContents && !!e.senderFrame
     && !e.senderFrame.parent && e.senderFrame.url.startsWith(`${ORIGIN}/`);
 
-  async function serve(request) {
-    const url = new URL(request.url);
-    if (url.host !== 'game') return new Response('', { status: 404 });
-    let rel;
-    try { rel = decodeURIComponent(url.pathname); } catch { return new Response('', { status: 400 }); }
-    const file = path.resolve(DIST, `.${rel}`);
-    if (!file.startsWith(DIST + path.sep)) return new Response('', { status: 404 });
-    try {
-      const data = await fs.promises.readFile(file);
-      return new Response(data, { headers: { 'content-type': MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream' } });
-    } catch { return new Response('', { status: 404 }); }
-  }
+  /**
+   * @typedef {object} GameIpc
+   * @property {(channel: string, listener: (e: Electron.IpcMainEvent, ...args: any[]) => void) => void} on
+   *   Como `ipcMain.on`, solo con mensajes de la página principal del juego (los demás no llegan; un `sendSync` recibe null).
+   * @property {(channel: string, handler: (e: Electron.IpcMainInvokeEvent, ...args: any[]) => unknown) => void} handle
+   *   Como `ipcMain.handle`, solo para la página principal del juego (a las demás, el `invoke` les falla).
+   */
+  /** @type {GameIpc} */
+  const game = {
+    on: (channel, listener) => ipcMain.on(channel, (e, ...args) => {
+      if (fromGame(e)) listener(e, ...args); else e.returnValue = null;
+    }),
+    handle: (channel, handler) => ipcMain.handle(channel, (e, ...args) => {
+      if (!fromGame(e)) throw new Error('Mensaje de una página que no es el juego');
+      return handler(e, ...args);
+    }),
+  };
 
   function createWindow() {
     const win = new BrowserWindow({
@@ -106,18 +167,18 @@ function createDesktopApp(cfg) {
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.focus();
   });
-  ipcMain.on('app:quit', e => { if (fromGame(e)) app.quit(); });
-  ipcMain.on('fullscreen:get', e => { e.returnValue = fromGame(e) ? (BrowserWindow.fromWebContents(e.sender)?.isFullScreen() ?? false) : false; });
-  ipcMain.handle('fullscreen:toggle', e => {
-    const win = fromGame(e) && BrowserWindow.fromWebContents(e.sender);
+  game.on('app:quit', () => app.quit());
+  game.on('fullscreen:get', e => { e.returnValue = BrowserWindow.fromWebContents(e.sender)?.isFullScreen() ?? false; });
+  game.handle('fullscreen:toggle', e => {
+    const win = BrowserWindow.fromWebContents(e.sender);
     if (!win) return false;
     win.setFullScreen(!win.isFullScreen());
     return true;
   });
-  cfg.ipc?.(ipcMain, fromGame);
+  cfg.ipc?.(ipcMain, fromGame, game);
 
   void app.whenReady().then(() => {
-    protocol.handle('app', serve);
+    protocol.handle('app', createServe(DIST, { csp: cfg.csp }));
     const allowed = new Set(['fullscreen']);
     session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => callback(allowed.has(permission)));
     session.defaultSession.setPermissionCheckHandler((_wc, permission) => allowed.has(permission));
@@ -128,4 +189,4 @@ function createDesktopApp(cfg) {
   app.on('window-all-closed', () => app.quit());
 }
 
-module.exports = { createDesktopApp };
+module.exports = { createDesktopApp, createServe, DEFAULT_CSP };

@@ -146,6 +146,22 @@ describe('intérprete de eventos', () => {
     expect(s.items.pez).toBe(3);
   });
 
+  it('los nombres que todo objeto hereda no son interruptores, variables, objetos ni comandos', async () => {
+    const s = new State();
+    for (const name of ['constructor', 'toString', 'hasOwnProperty', '__proto__']) {
+      expect(checkCond({ k: 'flag', name, v: true }, s, 1, 2)).toBe(false);
+      expect(checkCond({ k: 'var', name, op: '==', v: 0 }, s, 1, 2)).toBe(true);
+      expect(checkCond({ k: 'item', id: name, v: true }, s, 1, 2)).toBe(false);
+    }
+    await run([{ t: 'var', name: 'valueOf', op: 'add', v: 2 }], ctx(s));
+    expect(s.vars.valueOf).toBe(2);
+    type Pesca = { t: 'pesca' };
+    const interp = createInterpreter<Pesca>({ pesca: () => {} });
+    for (const t of ['toString', 'constructor', '__proto__']) {
+      await expect(interp.run([{ t } as unknown as Pesca], { state: new State(), host: host().h, map: 1, event: 2 })).rejects.toThrow('Comando desconocido');
+    }
+  });
+
   it('walkCmds recorre ramas, elecciones, bucles y resultados de combate', () => {
     const cmds: Cmd[] = [
       { t: 'if', cond: { k: 'flag', name: 'a', v: true }, then: [{ t: 'transfer', map: 1, x: 0, y: 0 }], else: [{ t: 'loop', cmds: [{ t: 'transfer', map: 2, x: 0, y: 0 }] }] },

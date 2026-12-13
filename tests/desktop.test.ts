@@ -1,0 +1,83 @@
+// Plantilla de escritorio: el protocolo app:// (desktop/main.cjs, `createServe`) sirve solo la carpeta del juego, con
+// la política de contenido en el HTML y sin dejar que el navegador adivine el tipo. Corre en Node, sin Electron.
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+type Serve = (r: Request) => Promise<Response>;
+const { createServe, DEFAULT_CSP } = createRequire(import.meta.url)('../desktop/main.cjs') as {
+  createServe(dist: string, opts?: { csp?: string | false }): Serve;
+  DEFAULT_CSP: string;
+};
+
+let tmp: string, dist: string;
+beforeAll(() => {
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tenfold-desktop-')));
+  dist = path.join(tmp, 'dist');
+  fs.mkdirSync(path.join(dist, 'assets'), { recursive: true });
+  fs.writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>juego</title>');
+  fs.writeFileSync(path.join(dist, 'assets', 'main.js'), 'console.log(1)');
+  fs.writeFileSync(path.join(tmp, 'secreto.txt'), 'no');
+  fs.mkdirSync(path.join(tmp, 'dist2'));
+  fs.writeFileSync(path.join(tmp, 'dist2', 'x.txt'), 'no');
+  fs.symlinkSync(path.join(tmp, 'secreto.txt'), path.join(dist, 'enlace.txt'));
+  fs.symlinkSync(path.join(dist, 'index.html'), path.join(dist, 'adentro.html'));
+});
+afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+const get = (serve: Serve, url: string, method = 'GET') => serve(new Request(url, { method }));
+
+describe('protocolo app:// de la plantilla de escritorio', () => {
+  it('sirve el HTML con la política de contenido y sin adivinar tipos', async () => {
+    const serve = createServe(dist);
+    const r = await get(serve, 'app://game/index.html');
+    expect(r.status).toBe(200);
+    expect(await r.text()).toContain('juego');
+    expect(r.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    expect(r.headers.get('content-security-policy')).toBe(DEFAULT_CSP);
+    expect(r.headers.get('x-content-type-options')).toBe('nosniff');
+    const js = await get(serve, 'app://game/assets/main.js');
+    expect(js.headers.get('content-type')).toBe('text/javascript; charset=utf-8');
+    expect(js.headers.get('content-security-policy')).toBeNull();
+    expect(js.headers.get('x-content-type-options')).toBe('nosniff');
+  });
+
+  it('la política de fábrica no deja código, marcos, formularios ni <base> de afuera', () => {
+    for (const d of ["script-src 'self'", "object-src 'none'", "frame-src 'none'", "base-uri 'none'", "form-action 'none'"]) expect(DEFAULT_CSP).toContain(d);
+    expect(DEFAULT_CSP).not.toMatch(/unsafe-(inline|eval)/);
+  });
+
+  it('otra política o ninguna', async () => {
+    expect((await get(createServe(dist, { csp: "default-src 'none'" }), 'app://game/index.html')).headers.get('content-security-policy')).toBe("default-src 'none'");
+    expect((await get(createServe(dist, { csp: false }), 'app://game/index.html')).headers.get('content-security-policy')).toBeNull();
+  });
+
+  it('nada fuera de la carpeta del juego', async () => {
+    const serve = createServe(dist);
+    for (const url of [
+      'app://game/../secreto.txt', 'app://game/%2e%2e/secreto.txt', 'app://game/..%2fsecreto.txt', 'app://game/..%5csecreto.txt',
+      'app://game/%2e%2e%2fdist2%2fx.txt', 'app://game/', 'app://game/assets', 'app://otro/index.html', 'app://game/%E0%A4%A',
+      'app://game/index.html%00.png',
+    ]) {
+      const r = await get(serve, url);
+      expect(r.status, url).toBeGreaterThanOrEqual(400);
+      expect(await r.text(), url).toBe('');
+    }
+  });
+
+  it('un enlace simbólico no lleva afuera, pero puede apuntar a otro archivo del juego', async () => {
+    const serve = createServe(dist);
+    expect((await get(serve, 'app://game/enlace.txt')).status).toBe(404);
+    expect((await get(serve, 'app://game/adentro.html')).status).toBe(200);
+  });
+
+  it('solo GET y HEAD', async () => {
+    const serve = createServe(dist);
+    expect((await get(serve, 'app://game/index.html', 'POST')).status).toBe(405);
+    const head = await get(serve, 'app://game/index.html', 'HEAD');
+    expect(head.status).toBe(200);
+    expect(await head.text()).toBe('');
+  });
+});
