@@ -2,7 +2,7 @@
 
 Tenfold is at 0.x: minor versions may include breaking changes. Each version has its tag `v<version>`.
 
-## Unreleased
+## 0.10.1
 
 **Security**
 
