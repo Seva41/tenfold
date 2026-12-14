@@ -44,8 +44,16 @@ describe('protocolo app:// de la plantilla de escritorio', () => {
     expect(js.headers.get('x-content-type-options')).toBe('nosniff');
   });
 
-  it('la política de fábrica no deja código, marcos, formularios ni <base> de afuera', () => {
-    for (const d of ["script-src 'self'", "object-src 'none'", "frame-src 'none'", "base-uri 'none'", "form-action 'none'"]) expect(DEFAULT_CSP).toContain(d);
+  it('un SVG también lleva la política: abierto como documento, puede correr código', async () => {
+    fs.writeFileSync(path.join(dist, 'figura.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
+    const r = await get(createServe(dist), 'app://game/figura.svg');
+    expect(r.headers.get('content-type')).toBe('image/svg+xml');
+    expect(r.headers.get('content-security-policy')).toBe(DEFAULT_CSP);
+  });
+
+  it('la política de fábrica no deja código, marcos, formularios ni <base> de afuera, ni HTML escrito como texto', () => {
+    for (const d of ["script-src 'self'", "object-src 'none'", "frame-src 'none'", "base-uri 'none'", "form-action 'none'",
+      "require-trusted-types-for 'script'", "trusted-types 'none'"]) expect(DEFAULT_CSP).toContain(d);
     expect(DEFAULT_CSP).not.toMatch(/unsafe-(inline|eval)/);
   });
 

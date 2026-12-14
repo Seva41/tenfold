@@ -8,7 +8,7 @@ What `createDesktopApp` does:
 - It serves the game from `app://game/` instead of `file://`, and nothing outside the game's folder (a symbolic link
   inside it can't lead out either). The page doesn't get `file://` privileges, and `'self'` in your content security
   policy means only the game.
-- Every response carries `X-Content-Type-Options: nosniff`, and HTML carries a content security policy
+- Every response carries `X-Content-Type-Options: nosniff`, and HTML and SVG carry a content security policy
   (`DEFAULT_CSP`, or yours with `csp`), so the policy holds even if your `index.html` doesn't set one. Only `GET` and
   `HEAD` are answered.
 - Every window runs with `sandbox` (`app.enableSandbox()`), without Node and with `contextIsolation`. It doesn't
@@ -67,8 +67,12 @@ The template covers the window and the protocol. Two more things belong to your 
   code), so the browser build is covered and the app is covered twice. The template's `DEFAULT_CSP` works with Phaser:
   `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:;
   connect-src 'self' data: blob:; font-src 'self' data:; worker-src 'none'; object-src 'none'; frame-src 'none';
-  base-uri 'none'; form-action 'none'`. Keep your page's CSS in a file, not inline. `base-uri` and `form-action` don't
-  fall back to `default-src`, so they have to be there.
+  base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'`. Keep your page's CSS
+  in a file, not inline. `base-uri` and `form-action` don't fall back to `default-src`, so they have to be there. The
+  last two turn on Trusted Types with no policy: nothing can write HTML or code as a string (`innerHTML`, `DOMParser`,
+  `eval`), so an HTML injection fails even if a string reaches a DOM sink. The engine never does that; Phaser only does
+  in its DOM game objects (`add.dom`) and when it loads CSS, HTML or XML files. If your game uses those, drop the two
+  directives or create a Trusted Types policy for them.
 - **Electron fuses** (with electron-builder, `build.electronFuses`): turn off `runAsNode`,
   `enableNodeOptionsEnvironmentVariable` and `enableNodeCliInspectArguments`; turn on
   `onlyLoadAppFromAsar`, `enableEmbeddedAsarIntegrityValidation` and `enableCookieEncryption`; and turn off

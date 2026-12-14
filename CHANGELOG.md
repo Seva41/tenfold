@@ -2,6 +2,18 @@
 
 Tenfold is at 0.x: minor versions may include breaking changes. Each version has its tag `v<version>`.
 
+## Unreleased
+
+**Security**
+
+- `desktop/main.cjs`: **`DEFAULT_CSP` turns on Trusted Types** with no policy (`require-trusted-types-for 'script';
+  trusted-types 'none'`): writing HTML or code as a string (`innerHTML`, `DOMParser`, `eval`) throws, so an HTML
+  injection can't run even if a string reaches a DOM sink. A game that uses Phaser's DOM objects or loads CSS, HTML or
+  XML files needs its own policy (`csp`).
+- `desktop/main.cjs`: **`createServe` sends the policy with SVG files too**, not only HTML: opened as a document, an SVG
+  can run scripts.
+- CI: the GitHub Packages release runs `npm publish --ignore-scripts`, like the npm one.
+
 ## 0.10.0
 
 **Security**

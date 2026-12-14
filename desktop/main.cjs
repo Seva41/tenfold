@@ -2,8 +2,8 @@
 // Lo que hace, con la seguridad de Electron al día:
 // - sirve el juego desde app://game/ y no desde file:// (la página no tiene los privilegios de file:// y 'self' en la
 //   política de contenido es solo el juego), y nada fuera de la carpeta del juego (tampoco por un enlace simbólico);
-// - cada respuesta lleva `X-Content-Type-Options: nosniff` y el HTML, la política de contenido (`DEFAULT_CSP`, o la
-//   tuya con `cfg.csp`): rige aunque el juego no la ponga en su index.html;
+// - cada respuesta lleva `X-Content-Type-Options: nosniff` y el HTML y los SVG, la política de contenido (`DEFAULT_CSP`,
+//   o la tuya con `cfg.csp`): rige aunque el juego no la ponga en su index.html;
 // - toda ventana corre con sandbox (`app.enableSandbox`), sin Node y con contextIsolation; no navega, no abre ventanas ni
 //   incrusta páginas;
 // - niega todo permiso salvo la pantalla completa;
@@ -30,16 +30,19 @@ const MIME = {
 /**
  * Política de contenido de fábrica: solo el propio juego; nada de código, estilos, páginas incrustadas ni formularios
  * de afuera. Phaser arma sus texturas base con imágenes `data:` y `blob:`. Con estilos en un archivo, no en línea.
+ * Trusted Types sin políticas: nada puede escribir HTML ni código como texto (`innerHTML`, `DOMParser`, `eval`). El
+ * motor no lo hace; Phaser, solo en sus objetos DOM (`add.dom`) y al cargar CSS, HTML o XML: un juego que los use
+ * necesita otra política (`cfg.csp`).
  */
 const DEFAULT_CSP = [
   "default-src 'self'", "script-src 'self'", "style-src 'self'", "img-src 'self' data: blob:", "media-src 'self' data: blob:",
   "connect-src 'self' data: blob:", "font-src 'self' data:", "worker-src 'none'", "object-src 'none'", "frame-src 'none'",
-  "base-uri 'none'", "form-action 'none'",
+  "base-uri 'none'", "form-action 'none'", "require-trusted-types-for 'script'", "trusted-types 'none'",
 ].join('; ');
 
 /**
  * El manejador del protocolo app:// para la carpeta `dist`: sirve solo archivos de adentro, con su tipo y sin dejar
- * que el navegador lo adivine, y el HTML con la política de contenido (`csp`; false para no mandarla).
+ * que el navegador lo adivine, y el HTML y los SVG con la política de contenido (`csp`; false para no mandarla).
  * @param {string} dist
  * @param {{ csp?: string | false }} [opts]
  * @returns {(request: Request) => Promise<Response>}
@@ -70,7 +73,8 @@ function createServe(dist, opts = {}) {
       const data = await fs.promises.readFile(file);
       const type = MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream';
       const headers = { 'content-type': type, 'x-content-type-options': 'nosniff' };
-      if (csp && type.startsWith('text/html')) headers['content-security-policy'] = csp;
+      // También a un SVG: abierto como documento, puede correr código.
+      if (csp && (type.startsWith('text/html') || type === 'image/svg+xml')) headers['content-security-policy'] = csp;
       return new Response(request.method === 'HEAD' ? null : data, { headers });
     } catch { return empty(404); }
   };
