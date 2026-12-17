@@ -2,6 +2,16 @@
 
 Tenfold is at 0.x: minor versions may include breaking changes. Each version has its tag `v<version>`.
 
+## 0.11.0
+
+**New**
+
+- `ui/menus/credits`: **a credit style can be an image**. With `image` (a loaded texture key) and `scale`, the line
+  draws that texture, centered, instead of its text: a game logo in the credits. If the texture isn't loaded, the text
+  is drawn as before.
+
+No behavior changes otherwise: seeded battles give the same results as in 0.10.1.
+
 ## 0.10.1
 
 **Security**

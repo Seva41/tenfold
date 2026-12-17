@@ -102,4 +102,6 @@ await optionsMenu(ui.kit, [
 - `travelMap` draws a world map texture (`mapTexture` builds it from a Tiled map) with fog over what isn't in `seen`.
   `nearestWalkable` and `revealed` also uncover the tiles you can't walk on (water, mountains) next to the ones you
   can. `under` and `over` draw your game's own things (a star on a place, an islet).
-- `rollCredits` takes `[style, text]` lines or `'gap'`, and `style(style)` gives each style's size and color.
+- `rollCredits` takes `[style, text]` lines or `'gap'`, and `style(style)` gives each style's size and color. A style
+  with `image` (a loaded texture key, at `scale`) draws that image instead of the text, for a logo; if the texture
+  isn't loaded, the text is drawn.

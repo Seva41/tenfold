@@ -3,7 +3,13 @@
 import type Phaser from 'phaser';
 import type { UiKit } from '../kit';
 
-export interface CreditStyle { size: number; color: string; font?: string; bold?: boolean; gap?: number }
+export interface CreditStyle {
+  size: number; color: string; font?: string; bold?: boolean; gap?: number;
+  /** Textura cargada que reemplaza al texto (un logo, por ejemplo): la línea dibuja la imagen, centrada, y no su texto. */
+  image?: string;
+  /** Escala de la imagen (1 si falta). */
+  scale?: number;
+}
 /** Una línea (`[estilo, texto]`) o un espacio (`'gap'`). */
 export type CreditLine = [kind: string, text: string] | 'gap';
 
@@ -28,9 +34,11 @@ export async function rollCredits(kit: UiKit, lines: CreditLine[], o: CreditsOpt
   for (const line of lines) {
     if (line === 'gap') { y += o.gap ?? 46; continue; }
     const [kind, text] = line, st = o.style(kind);
-    const t = scene.add.text(W / 2, y, text, { fontFamily: st.font ?? kit.font, fontSize: st.size, color: st.color, align: 'center', fontStyle: st.bold ? 'bold' : 'normal', wordWrap: { width: W - 160 } }).setOrigin(0.5, 0);
+    const t = st.image && scene.textures.exists(st.image)
+      ? scene.add.image(W / 2, y, st.image).setOrigin(0.5, 0).setScale(st.scale ?? 1)
+      : scene.add.text(W / 2, y, text, { fontFamily: st.font ?? kit.font, fontSize: st.size, color: st.color, align: 'center', fontStyle: st.bold ? 'bold' : 'normal', wordWrap: { width: W - 160 } }).setOrigin(0.5, 0);
     roll.add(t);
-    y += t.height + (st.gap ?? 10);
+    y += t.displayHeight + (st.gap ?? 10);
   }
   const end = -(y - H / 2 + 40);
   let speed = slow, skip = false, done = false;
