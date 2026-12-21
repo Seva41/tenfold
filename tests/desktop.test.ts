@@ -7,8 +7,9 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 type Serve = (r: Request) => Promise<Response>;
-const { createServe, DEFAULT_CSP } = createRequire(import.meta.url)('../desktop/main.cjs') as {
+const { createServe, menuTemplate, DEFAULT_CSP } = createRequire(import.meta.url)('../desktop/main.cjs') as {
   createServe(dist: string, opts?: { csp?: string | false }): Serve;
+  menuTemplate(platform?: string): { role?: string; submenu?: { role?: string }[] }[] | null;
   DEFAULT_CSP: string;
 };
 
@@ -28,6 +29,15 @@ beforeAll(() => {
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const get = (serve: Serve, url: string, method = 'GET') => serve(new Request(url, { method }));
+
+describe('menú de la plantilla de escritorio', () => {
+  it('sin Recargar ni zoom de página: borrarían el avance sin guardar', () => {
+    for (const p of ['win32', 'linux']) expect(menuTemplate(p)).toBeNull();
+    const roles = JSON.stringify(menuTemplate('darwin'));
+    expect(roles).toContain('appMenu');   // Cmd+Q y Cmd+H
+    expect(roles).not.toMatch(/reload|viewMenu|zoomIn|resetZoom|devTools/i);
+  });
+});
 
 describe('protocolo app:// de la plantilla de escritorio', () => {
   it('sirve el HTML con la política de contenido y sin adivinar tipos', async () => {

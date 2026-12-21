@@ -6,9 +6,20 @@ const { contextBridge, ipcRenderer } = require('electron');
 let full = ipcRenderer.sendSync('fullscreen:get');
 ipcRenderer.on('fullscreen:changed', (_e, on) => { full = on; });
 
+// Cerrar la ventana (main.cjs): se avisa que el pedido llegó y decide el juego (platform/desktop.ts: `onCloseRequest`). Si
+// nadie lo atiende, se sale de una.
+let onClose = null;
+ipcRenderer.on('app:close-request', () => {
+  ipcRenderer.send('app:close-ack');
+  if (onClose) onClose(); else ipcRenderer.send('app:quit');
+});
+
 contextBridge.exposeInMainWorld('desktop', {
-  /** Cierra el juego (un «Salir del juego» en el título). */
+  /** Cierra el juego (un «Salir del juego» en el título, o tras atender el cierre de la ventana). */
   quit: () => ipcRenderer.send('app:quit'),
+  onCloseRequest: cb => { onClose = typeof cb === 'function' ? cb : null; },
+  /** Aviso del sistema para salir sin guardar: true si el jugador eligió salir. */
+  confirmQuit: (message, detail) => ipcRenderer.invoke('app:confirm-quit', String(message), String(detail ?? '')),
   isFullscreen: () => full,
   /** Espera a que la ventana avise que terminó (en macOS la transición dura casi un segundo), con un tope. */
   toggleFullscreen: () => new Promise(resolve => {

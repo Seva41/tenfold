@@ -94,6 +94,9 @@ describe('mapa', () => {
     expect(w.bumpTarget('right')?.ev).toBe(door);
     expect(w.touchAt(1, 2)?.ev).toBe(trap);
     expect(w.autoEvent()).toBeUndefined();
+    const auto = world(body(1, 1), event(0, 0, page({ trigger: 'auto' })), event(5, 0, page({ trigger: 'auto' })));
+    const first = auto.autoEvent()!;
+    expect(auto.autoEvent(e => e === first)?.body.x).toBe(5);   // uno que falló no tapa al siguiente
   });
 
   it('bloques: se empujan si hay lugar y nunca junto a una salida; las placas se cumplen', () => {

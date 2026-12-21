@@ -319,7 +319,7 @@ npm run example:check   # plays it in headless Chromium at several resolutions a
 | `text/locale` | The engine's texts in Spanish and English (`uiText`, `setLocale`). | no |
 | `audio/sound` | Zone music and sound effects with Web Audio. | no |
 | `audio/synth`, `audio/compose` | Synthesizer and arranger to compose music in code. | no |
-| `platform/settings`, `platform/fullscreen`, `platform/desktop` | Settings in `localStorage`; fullscreen in the browser and in Electron; the desktop app bridge (`canQuit`, `quitGame`). | no |
+| `platform/settings`, `platform/fullscreen`, `platform/desktop` | Settings in `localStorage`; fullscreen in the browser and in Electron; the desktop app bridge (`canQuit`, `quitGame`, `onCloseRequest`, `confirmQuit`). | no |
 | `input/gamepad`, `input/pointer` | Gamepad as synthetic keys; a pointer that hides. | no |
 | `input/actions` | Actions with their keys and a press queue. | yes |
 | `ui/kit`, `ui/keys`, `ui/theme` | Dialogue, lists, choices, confirmations and toasts; menu keys; theme. | yes |

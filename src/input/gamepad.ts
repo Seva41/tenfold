@@ -11,6 +11,8 @@
 // Mantener una dirección repite como el teclado (`REPEAT_DELAY`, `REPEAT_MS`). Los eventos llevan `pad` con el botón,
 // por si alguien necesita distinguirlos (por ejemplo, un teclado en pantalla para escribir un nombre).
 
+import { uiText } from '../text/locale';
+
 export type PadButton = 'a' | 'b' | 'start' | 'up' | 'down' | 'left' | 'right';
 export type PadKeyboardEvent = KeyboardEvent & { pad?: PadButton };
 
@@ -76,7 +78,9 @@ function poll(now: number) {
   Pad.connected = pads.length > 0;
   const down = new Set<PadButton>();
   let l3 = false;
-  for (const p of pads) {
+  // El navegador entrega el mando también a una ventana sin foco: sin esto, jugar a otra cosa movería al personaje. Lo
+  // que estaba apretado se suelta (abajo, como si se soltara el botón).
+  for (const p of document.hasFocus() ? pads : []) {
     for (const [b, i] of BUTTONS) if (p.buttons[i]?.pressed) down.add(b);
     if (p.buttons[L3]?.pressed) l3 = true;
     // Palanca izquierda: solo el eje que más se inclina (sin diagonales, como la cruceta en el mapa).
@@ -92,7 +96,7 @@ function poll(now: number) {
     else if (DIRS.includes(b) && now >= next) { held.set(b, now + REPEAT_MS); send('keydown', b, true); }
   }
   for (const b of down) if (!held.has(b)) { held.set(b, now + REPEAT_DELAY); send('keydown', b); }
-  if (l3 && !l3Held) { Pad.run = !Pad.run; Pad.notify?.(Pad.run ? 'Correr' : 'Caminar'); }
+  if (l3 && !l3Held) { Pad.run = !Pad.run; Pad.notify?.(Pad.run ? uiText.pad.run : uiText.pad.walk); }
   l3Held = l3;
   // Sin mandos no se sigue leyendo en cada cuadro: el navegador avisa cuando aparece uno (gamepadconnected, que en
   // Chromium llega con el primer botón que se aprieta).
@@ -117,20 +121,20 @@ if (typeof window !== 'undefined' && typeof navigator !== 'undefined') {
 }
 
 // ---------- Textos ----------
-const LABELS: Record<Style, Record<'a' | 'b' | 'start' | 'run', string>> = {
+const LABELS: Record<Style, { a: string; b: string; start: string; run?: string }> = {
   xbox: { a: 'A', b: 'B', start: 'Start', run: 'LS' },
   ps: { a: '✕', b: '○', start: 'Options', run: 'L3' },
-  // Nintendo no le dice L3: es apretar la palanca izquierda.
-  nintendo: { a: 'B', b: 'A', start: '+', run: 'Palanca L' },
+  // Nintendo no le dice L3: es apretar la palanca izquierda (`uiText.pad.stick`).
+  nintendo: { a: 'B', b: 'A', start: '+' },
 };
 
 /** Nombre de cada acción con el teclado y con el mando. */
 function labels(): Record<string, string> {
-  const style = Pad.shown();
+  const style = Pad.shown(), t = uiText.pad;
   const dirs = { dirs: '◀ ▶ ▲ ▼', lr: '◀ ▶', ud: '▲ ▼', left: '◀', down: '▼' };
-  if (!style) return { ok: 'Enter', oks: 'Enter, Z o Espacio', cancel: 'Esc', menu: 'Esc', menus: 'Esc o X', run: 'Shift', move: 'Flechas o WASD', start: 'Enter', ...dirs };
+  if (!style) return { ok: 'Enter', oks: t.okKeys, cancel: 'Esc', menu: 'Esc', menus: t.or('Esc', 'X'), run: 'Shift', move: t.moveKeys, start: 'Enter', ...dirs };
   const l = LABELS[style];
-  return { ok: l.a, oks: l.a, cancel: l.b, menu: l.start, menus: `${l.start} o ${l.b}`, run: l.run, move: 'Cruceta o palanca izquierda', start: l.start, ...dirs };
+  return { ok: l.a, oks: l.a, cancel: l.b, menu: l.start, menus: t.or(l.start, l.b), run: l.run ?? t.stick, move: t.movePad, start: l.start, ...dirs };
 }
 
 /**

@@ -41,7 +41,8 @@ export class PartyState implements EventState {
     const v = Math.max(0, this.count(id) + n);
     if (v) this.items[id] = v; else delete this.items[id];
   }
-  addGold(n: number) { this.gold = Math.max(0, this.gold + n); }
+  /** Suma (o resta) dinero, sin bajar de cero. Una cantidad que no es un número finito no cambia nada. */
+  addGold(n: number) { if (Number.isFinite(n)) this.gold = Math.max(0, this.gold + n); }
   /** Reclutado, esté en el equipo activo o en la reserva. */
   hasActor(id: string) { return this.party.includes(id) || this.reserve.includes(id); }
   join(id: string) {

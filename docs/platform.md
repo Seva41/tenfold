@@ -29,10 +29,11 @@ new Phaser.Game({ type: Phaser.AUTO, pixelArt: true, render: { sdfShapes: false 
 - `installFrameLimiter(game, () => limit)` is called right after creating the `Phaser.Game`. `toggleFps(game)` shows
   or hides the counter.
 - The gamepad turns the d-pad and the stick into arrows, A into Enter, and B and Start into Escape. Your game only
-  listens to keys. `Pad.shown()` tells whether texts show gamepad buttons.
+  listens to keys. `Pad.shown()` tells whether texts show gamepad buttons. Without window focus it does nothing.
 - `tenfold-engine/platform/desktop`: `isDesktop()` tells whether the game runs inside the [desktop app](desktop.md),
   `canQuit()` whether it can close itself (for a "Quit" entry on the title) and `quitGame()` closes it. In a browser,
-  the last two are `false` and do nothing.
+  the last two are `false` and do nothing. `onCloseRequest(cb)` and `confirmQuit(message, detail)` let the game ask before
+  the window closes ([Closing the window](desktop.md#closing-the-window)).
 - CSS your page needs (the colors are an example):
 
 ```css

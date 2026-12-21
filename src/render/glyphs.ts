@@ -7,6 +7,7 @@
 // lugar; `glyphMeasure` mide su ancho. Las imágenes se dibujan una vez por botón y tamaño (canvas 2D) y se reutilizan.
 import Phaser from 'phaser';
 import { Pad, type Style } from '../input/gamepad';
+import { uiText } from '../text/locale';
 
 const GLYPHS = [
   'k_enter', 'k_esc', 'k_z', 'k_x', 'k_space', 'k_shift', 'k_up', 'k_down', 'k_left', 'k_right', 'k_arrows', 'k_wasd',
@@ -46,16 +47,16 @@ const PAD: Record<Style, { a: Fixed; b: Fixed; start: Fixed; run: Fixed }> = {
 
 /** Qué se ve por cada marca: botones y, entre ellos, texto ("o", comas). */
 function marks(): Record<string, string> {
-  const s = Pad.shown();
+  const s = Pad.shown(), or = uiText.pad.or;
   if (!s) return {
-    ok: CH.k_enter, oks: `${CH.k_enter}, ${CH.k_z} o ${CH.k_space}`, cancel: CH.k_esc, menu: CH.k_esc, menus: `${CH.k_esc} o ${CH.k_x}`,
-    run: CH.k_shift, move: `${CH.k_arrows} o ${CH.k_wasd}`, dirs: CH.k_arrows, lr: CH.k_left + CH.k_right, ud: CH.k_up + CH.k_down,
+    ok: CH.k_enter, oks: or(`${CH.k_enter}, ${CH.k_z}`, CH.k_space), cancel: CH.k_esc, menu: CH.k_esc, menus: or(CH.k_esc, CH.k_x),
+    run: CH.k_shift, move: or(CH.k_arrows, CH.k_wasd), dirs: CH.k_arrows, lr: CH.k_left + CH.k_right, ud: CH.k_up + CH.k_down,
     left: CH.k_left, down: CH.k_down, start: CH.k_enter,
   };
   const p = PAD[s];
   return {
-    ok: CH[p.a], oks: CH[p.a], cancel: CH[p.b], menu: CH[p.start], menus: `${CH[p.start]} o ${CH[p.b]}`,
-    run: CH[p.run], move: `${CH.dpad} o ${CH.stick_l}`, dirs: CH.dpad, lr: CH.dpad_lr, ud: CH.dpad_ud, left: CH.dpad_left, down: CH.dpad_down, start: CH[p.start],
+    ok: CH[p.a], oks: CH[p.a], cancel: CH[p.b], menu: CH[p.start], menus: or(CH[p.start], CH[p.b]),
+    run: CH[p.run], move: or(CH.dpad, CH.stick_l), dirs: CH.dpad, lr: CH.dpad_lr, ud: CH.dpad_ud, left: CH.dpad_left, down: CH.dpad_down, start: CH[p.start],
   };
 }
 

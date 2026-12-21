@@ -48,6 +48,14 @@ describe('progreso', () => {
 });
 
 describe('estado de partida', () => {
+  it('el dinero no baja de cero ni se rompe con una cantidad que no es un número', () => {
+    const s = new Partida();
+    s.addGold(50); s.addGold(NaN); s.addGold(Infinity);
+    expect(s.gold).toBe(50);
+    s.addGold(-80);
+    expect(s.gold).toBe(0);
+  });
+
   it('equipo activo hasta el tope y el resto a la reserva', () => {
     const s = new PartyState();
     for (const id of ['a', 'b', 'c', 'd', 'e']) s.join(id);

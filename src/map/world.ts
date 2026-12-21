@@ -94,8 +94,11 @@ export class MapWorld<X extends CustomCmd = never, B extends GridBody = GridBody
     return true;
   }
 
-  /** El evento automático que tiene que correr ahora (tienen prioridad sobre todo lo demás). */
-  autoEvent() { return this.events.find(e => e.page?.trigger === 'auto'); }
+  /**
+   * El evento automático que tiene que correr ahora (tienen prioridad sobre todo lo demás). `skip` deja fuera algunos
+   * (los que fallaron).
+   */
+  autoEvent(skip?: (e: LiveEvent<X, B>) => boolean) { return this.events.find(e => e.page?.trigger === 'auto' && !skip?.(e)); }
   /** Los eventos en paralelo vigentes. */
   parallelEvents() { return this.events.filter(e => e.page?.trigger === 'parallel'); }
 

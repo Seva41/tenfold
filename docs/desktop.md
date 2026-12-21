@@ -18,6 +18,10 @@ What `createDesktopApp` does:
   the first to the front.
 - The window opens maximized and, when restored, keeps the game's aspect ratio. F11, Alt+Enter and Ctrl+Cmd+F toggle
   fullscreen.
+- It has no Reload or page zoom: Electron's default menu isn't used (Ctrl/Cmd+R would drop unsaved progress). macOS gets
+  a minimal menu; Windows and Linux, none. `menu` sets your own.
+- Closing the window asks the game first (see [Closing the window](#closing-the-window)), and if the game's page crashes
+  a dialog offers to open it again.
 - The bridge (`preload.cjs`) gives the game the window's fullscreen (which Escape doesn't close, so Escape can still
   open your menu) and a way to quit, and answers only the main page served from `app://`.
 
@@ -41,7 +45,9 @@ createDesktopApp({
 
 Other options: `width` and `height` (1152×648, the restored size), `maximize` (true), `icon` (by default `icon.ico` on
 Windows and `icon.png` elsewhere, inside `dist`), `background` (`'#000000'`, while loading), `preload` (by default
-`preload.cjs` next to the main file) and `csp` (the policy sent with the HTML; `false` sends none).
+`preload.cjs` next to the main file), `csp` (the policy sent with the HTML; `false` sends none), `menu` (an Electron menu
+template, or `null` for none) and `text` (the texts of the system dialogs: `leave`, `cancel`, `crashed`,
+`crashedDetail`, `reopen` and `quit`; in English by default).
 
 **Your own messages.** `game.on` and `game.handle` work like `ipcMain.on` and `ipcMain.handle`, but only the game's
 main page (served from `app://game/`, not a frame inside it) reaches your listener: anything else gets `null` from a
@@ -58,6 +64,23 @@ can't `require` other modules.
 
 In the game, [`tenfold-engine/platform/desktop`](platform.md) tells whether it runs in the app (`isDesktop`, `canQuit`,
 `quitGame`), and `tenfold-engine/platform/fullscreen` uses the window's fullscreen when the bridge is there.
+
+## Closing the window
+
+The close button, Cmd+Q and Alt+F4 don't close the window right away if the game registered with `onCloseRequest`: it
+decides, and closes with `quitGame()`.
+
+```ts
+import { confirmQuit, onCloseRequest, quitGame } from 'tenfold-engine/platform/desktop';
+
+onCloseRequest(async () => {
+  if (saved() || await confirmQuit('You have unsaved progress.', 'It will be lost if you quit now.')) quitGame();
+});
+```
+
+`confirmQuit` is a system dialog, useful in the middle of a battle or a scene. When the player is free on the map you
+can ask with your own menus and offer to save. If nobody registered, or the page doesn't answer within two seconds, the
+window closes anyway; shutting the system down never asks.
 
 ## More hardening
 
@@ -78,5 +101,6 @@ The template covers the window and the protocol. Two more things belong to your 
   `onlyLoadAppFromAsar`, `enableEmbeddedAsarIntegrityValidation` and `enableCookieEncryption`; and turn off
   `grantFileProtocolExtraPrivileges`.
 
-Set `devTools` off in packaged builds; the template already does (`devTools: !app.isPackaged`). Sign and notarize your
+Set `devTools` off in packaged builds; the template already does (`devTools: !app.isPackaged`; unpackaged, F12 opens
+them). Sign and notarize your
 installers, and leave the debug menu out of the build you ship ([Debug](debug.md)).

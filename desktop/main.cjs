@@ -7,6 +7,9 @@
 // - toda ventana corre con sandbox (`app.enableSandbox`), sin Node y con contextIsolation; no navega, no abre ventanas ni
 //   incrusta páginas;
 // - niega todo permiso salvo la pantalla completa;
+// - no lleva el menú de fábrica de Electron, que trae Recargar (Ctrl/Cmd+R: borraba el avance sin guardar) y zoom;
+// - cerrar la ventana le pregunta antes al juego (platform/desktop.ts: `onCloseRequest`) y, si la página se cae, ofrece
+//   abrirla de nuevo en vez de dejar una ventana muerta;
 // - una sola copia abierta a la vez (dos pisarían las partidas guardadas en localStorage);
 // - abre maximizada y, restaurada, guarda la proporción; F11, Alt+Enter y Ctrl+Cmd+F alternan la pantalla completa;
 // - el puente (preload.cjs) da al juego la pantalla completa de la ventana (Esc no la cierra) y salir del juego, y solo
@@ -80,6 +83,25 @@ function createServe(dist, opts = {}) {
   };
 }
 
+/** Textos de fábrica de los avisos del sistema (`cfg.text`). */
+const DEFAULT_TEXT = {
+  leave: 'Quit without saving', cancel: 'Cancel',
+  crashed: 'The game closed unexpectedly', crashedDetail: 'Your saved games are safe. Progress since the last save was lost.',
+  reopen: 'Open again', quit: 'Quit',
+};
+
+/** Cuánto se espera a que la página responda a un pedido de cierre antes de cerrar igual. */
+const CLOSE_WAIT_MS = 2000;
+
+/**
+ * El menú de la app. En macOS, lo mínimo (sin él no hay Cmd+Q ni Cmd+H); en los demás, ninguno.
+ * @returns {Electron.MenuItemConstructorOptions[] | null}
+ */
+function menuTemplate(platform = process.platform) {
+  if (platform !== 'darwin') return null;
+  return [{ role: 'appMenu' }, { role: 'window', submenu: [{ role: 'minimize' }, { role: 'zoom' }, { role: 'close' }] }];
+}
+
 /**
  * @param {object} cfg
  * @param {string} cfg.dist Carpeta del juego compilado (con index.html).
@@ -92,13 +114,17 @@ function createServe(dist, opts = {}) {
  * @param {string} [cfg.userDataEnv] Variable de entorno con otra carpeta de datos, solo sin empaquetar (para pruebas que no toquen las partidas de verdad).
  * @param {string} [cfg.preload] El puente (por defecto, preload.cjs junto a este archivo).
  * @param {string | false} [cfg.csp] Política de contenido del HTML (por defecto `DEFAULT_CSP`; false para no mandarla).
+ * @param {Electron.MenuItemConstructorOptions[] | null} [cfg.menu] El menú de la app (por defecto `menuTemplate()`). Sin
+ *   Recargar: perdería el avance sin guardar.
+ * @param {Partial<typeof DEFAULT_TEXT>} [cfg.text] Textos de los avisos del sistema (en inglés de fábrica).
  * @param {(ipc: Electron.IpcMain, fromGame: (e: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) => boolean, game: GameIpc) => void} [cfg.ipc]
  *   Mensajes propios del juego. Con `game.on` y `game.handle` solo llegan los de su página principal; con `ipc`
  *   directamente, `fromGame` dice si vienen de ahí.
  * @param {() => void} [cfg.beforeWindow] Algo que hacer antes de abrir la ventana (por ejemplo, migrar datos).
  */
 function createDesktopApp(cfg) {
-  const { app, BrowserWindow, ipcMain, protocol, session } = require('electron');
+  const { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor, protocol, session } = require('electron');
+  const text = { ...DEFAULT_TEXT, ...cfg.text };
   const DIST = path.resolve(cfg.dist);
   const ORIGIN = 'app://game';
   const ICON = cfg.icon ?? path.join(DIST, process.platform === 'win32' ? 'icon.ico' : 'icon.png');
@@ -110,6 +136,10 @@ function createDesktopApp(cfg) {
   if (!primary) { app.quit(); return; }
 
   let mainWindow = null;
+  // Cerrar la ventana no la cierra de una: decide el juego. Si la página no responde (colgada o todavía cargando), se
+  // cierra igual a los CLOSE_WAIT_MS; al apagar o cerrar la sesión del sistema no se pregunta.
+  let allowClose = false, closeTimer = null;
+  const forceQuit = () => { allowClose = true; app.quit(); };
   const fromGame = e => !!mainWindow && !mainWindow.isDestroyed() && e.sender === mainWindow.webContents && !!e.senderFrame
     && !e.senderFrame.parent && e.senderFrame.url.startsWith(`${ORIGIN}/`);
 
@@ -152,11 +182,31 @@ function createDesktopApp(cfg) {
     void win.loadURL(`${ORIGIN}/index.html`);
     win.webContents.on('before-input-event', (event, input) => {
       if (input.type !== 'keyDown') return;
+      if (input.key === 'F12' && !app.isPackaged) { win.webContents.toggleDevTools(); event.preventDefault(); return; }
       if (input.key === 'F11' || (input.key === 'Enter' && input.alt) || (input.meta && input.control && input.key.toLowerCase() === 'f')) { win.setFullScreen(!win.isFullScreen()); event.preventDefault(); }
     });
     const changed = () => { if (!win.isDestroyed()) win.webContents.send('fullscreen:changed', win.isFullScreen()); };
     win.on('enter-full-screen', changed);
     win.on('leave-full-screen', changed);
+    // El zoom de una versión con el menú de fábrica queda guardado, y sin menú no habría cómo quitarlo.
+    win.webContents.on('did-finish-load', () => win.webContents.setZoomLevel(0));
+    win.on('close', e => {
+      if (allowClose || win.webContents.isCrashed()) return;
+      e.preventDefault();
+      win.webContents.send('app:close-request');
+      closeTimer ??= setTimeout(forceQuit, CLOSE_WAIT_MS);
+    });
+    win.on('query-session-end', () => { allowClose = true; });
+    win.on('session-end', () => { allowClose = true; });
+    win.webContents.on('render-process-gone', async (_e, details) => {
+      if (allowClose || details.reason === 'clean-exit') return;
+      clearTimeout(closeTimer); closeTimer = null;
+      console.error('La página del juego se cayó:', details.reason, details.exitCode);
+      const { response } = await dialog.showMessageBox(win, { type: 'error', buttons: [text.reopen, text.quit], defaultId: 0, cancelId: 1,
+        noLink: true, title: cfg.title, message: text.crashed, detail: text.crashedDetail });
+      if (win.isDestroyed()) return;
+      if (response === 0) win.webContents.reload(); else forceQuit();
+    });
     win.on('closed', () => { if (mainWindow === win) mainWindow = null; });
   }
 
@@ -171,7 +221,14 @@ function createDesktopApp(cfg) {
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.focus();
   });
-  game.on('app:quit', () => app.quit());
+  game.on('app:quit', forceQuit);
+  // El juego recibió el pedido de cierre: desde ahí espera al jugador, sin plazo.
+  game.on('app:close-ack', () => { clearTimeout(closeTimer); closeTimer = null; });
+  game.handle('app:confirm-quit', async (_e, message, detail) => {
+    const { response } = await dialog.showMessageBox(mainWindow, { type: 'warning', buttons: [text.leave, text.cancel], defaultId: 1, cancelId: 1,
+      noLink: true, title: cfg.title, message: String(message ?? ''), detail: String(detail ?? '') });
+    return response === 0;
+  });
   game.on('fullscreen:get', e => { e.returnValue = BrowserWindow.fromWebContents(e.sender)?.isFullScreen() ?? false; });
   game.handle('fullscreen:toggle', e => {
     const win = BrowserWindow.fromWebContents(e.sender);
@@ -187,10 +244,14 @@ function createDesktopApp(cfg) {
     session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => callback(allowed.has(permission)));
     session.defaultSession.setPermissionCheckHandler((_wc, permission) => allowed.has(permission));
     if (!app.isPackaged && process.platform === 'darwin' && fs.existsSync(ICON)) app.dock?.setIcon(ICON);
+    const menu = cfg.menu === undefined ? menuTemplate() : cfg.menu;
+    Menu.setApplicationMenu(menu && Menu.buildFromTemplate(menu));
+    // macOS y Linux: al apagar o cerrar la sesión no se pregunta (impediría apagar).
+    powerMonitor.on('shutdown', () => { allowClose = true; });
     cfg.beforeWindow?.();
     createWindow();
   });
   app.on('window-all-closed', () => app.quit());
 }
 
-module.exports = { createDesktopApp, createServe, DEFAULT_CSP };
+module.exports = { createDesktopApp, createServe, menuTemplate, DEFAULT_CSP };

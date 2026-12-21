@@ -103,6 +103,18 @@ export interface UiText {
     places(n: number): string;
     hint: string;
   };
+  /** Teclas y botones escritos en un texto (`keyText`) y el aviso de L3 (input/gamepad.ts). */
+  pad: {
+    run: string;
+    walk: string;
+    /** Todas las teclas de aceptar. */
+    okKeys: string;
+    moveKeys: string;
+    movePad: string;
+    /** Apretar la palanca izquierda, donde no se llama L3. */
+    stick: string;
+    or(a: string, b: string): string;
+  };
   tutorial: {
     chip: string;
     next: string;
@@ -319,6 +331,10 @@ export const ES: UiText = {
     title: 'Mapa de viaje', here: place => `Estás en: ${place}`, places: n => `Lugares descubiertos: ${n}`,
     hint: 'Rojo: dónde estás.  {ok} o {cancel} para cerrar',
   },
+  pad: {
+    run: 'Correr', walk: 'Caminar', okKeys: 'Enter, Z o Espacio', moveKeys: 'Flechas o WASD',
+    movePad: 'Cruceta o palanca izquierda', stick: 'Palanca L', or: (a, b) => `${a} o ${b}`,
+  },
   tutorial: { chip: 'TUTORIAL', next: '{ok} para seguir' },
   credits: { skip: '{ok} acelera   {cancel} salta' },
   zone: { unknown: '—' },
@@ -455,6 +471,10 @@ export const EN: UiText = {
   travel: {
     title: 'Travel map', here: place => `You are in: ${place}`, places: n => `Places found: ${n}`,
     hint: 'Red: where you are.  {ok} or {cancel} to close',
+  },
+  pad: {
+    run: 'Run', walk: 'Walk', okKeys: 'Enter, Z or Space', moveKeys: 'Arrows or WASD',
+    movePad: 'D-pad or left stick', stick: 'L stick', or: (a, b) => `${a} or ${b}`,
   },
   tutorial: { chip: 'TUTORIAL', next: '{ok} to continue' },
   credits: { skip: '{ok} faster   {cancel} skip' },

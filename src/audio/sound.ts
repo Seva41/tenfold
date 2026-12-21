@@ -79,6 +79,8 @@ export class SoundEngine {
   /** Pista sonando: pos0 es la posición (sin envolver los loops) en el instante t0 del AudioContext. */
   private playing: { src: AudioBufferSourceNode; gain: GainNode; idx: number; t0: number; pos0: number; url: string } | null = null;
   private token = 0;
+  /** La pista de la zona se está decodificando: `unlock` (cada tecla) no la vuelve a pedir. */
+  private starting = false;
   /** Dónde quedó cada zona (para volver a ella) y qué pista le toca la próxima vez que empiece de cero (solo los combates tienen más de una). */
   private memo = new Map<string, { idx: number; pos: number; at: number }>();
   private nextIdx = new Map<string, number>();
@@ -89,8 +91,13 @@ export class SoundEngine {
   }
 
   private buffer(url: string): Promise<AudioBuffer | null> {
-    if (!this.buffers.has(url)) this.buffers.set(url, this.decode(url));
-    return this.buffers.get(url)!;
+    const had = this.buffers.get(url);
+    if (had) return had;
+    const p = this.decode(url);
+    this.buffers.set(url, p);
+    // Uno que falló no se guarda: se vuelve a intentar la próxima vez.
+    void p.then(b => { if (!b && this.buffers.get(url) === p) this.buffers.delete(url); });
+    return p;
   }
 
   /** Una pista de música decodificada; queda como la más reciente y, si se pasa del tope, se sueltan las más viejas. */
@@ -178,7 +185,7 @@ export class SoundEngine {
       } catch { return; }
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
-    if (this.current && !this.timer && !this.playing) this.startZone(this.current, 'auto');
+    if (this.current && !this.timer && !this.playing && !this.starting) this.startZone(this.current, 'auto');
     this.preload();
   }
 
@@ -258,7 +265,7 @@ export class SoundEngine {
 
   stop() {
     if (this.timer) clearInterval(this.timer);
-    this.timer = null; this.token++;
+    this.timer = null; this.token++; this.starting = false;
     if (this.playing && this.ctx) {
       const { src, gain, idx, t0, pos0 } = this.playing, t = this.ctx.currentTime;
       this.memo.set(this.current, { idx, pos: pos0 + Math.max(0, t - t0), at: Date.now() });
@@ -288,7 +295,9 @@ export class SoundEngine {
   /** Toca una pista de la zona en loop desde la posición pos (en segundos, contando cada vuelta del loop). */
   private playTrack(zone: string, idx: number, pos: number, fadeIn: boolean) {
     const list = this.tracks(zone), id = list[idx], track = this.music[id], token = ++this.token;
+    this.starting = true;
     void this.song(track.url).then(b => {
+      if (token === this.token) this.starting = false;
       if (!this.ctx || token !== this.token || this.current !== zone || this.playing) return;
       if (!b) { this.synthLoop(zone); return; }
       const ls = track.loopStart ?? 0, le = Math.min(track.loopEnd ?? b.duration, b.duration), len = le - ls;

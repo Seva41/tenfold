@@ -607,6 +607,19 @@ export class Battle {
     }
   }
 
+  /**
+   * Nombre de un refuerzo: con letra si hay otro igual en pie (el que va sin letra cuenta como el A). Solo cuentan los
+   * vivos: los caídos siguen en `enemies`, y en una pelea larga las letras se acababan.
+   */
+  private freeName(name: string, id: string, added: Combatant[]) {
+    const used = new Set([...this.living('enemy'), ...added].filter(e => e.id === id).map(e => (e.name === name ? `${name} A` : e.name)));
+    if (!used.size) return name;
+    for (let i = 0; ; i++) {
+      const next = `${name} ${i < 26 ? String.fromCharCode(65 + i) : i + 1}`;
+      if (!used.has(next)) return next;
+    }
+  }
+
   /** Refuerzos de un enemigo, mientras quepan en el campo. */
   summon(owner: Combatant, ids: string[], events: BEvent[]) {
     const added: Combatant[] = [];
@@ -615,8 +628,7 @@ export class Battle {
       const base = owner.enemy?.boss ? Math.max(this.zoneLevel, owner.level - 3) : this.zoneLevel;
       const c = makeEnemy(id, base, this.enemies.length + added.length, '', 0, { catalog: this.catalog, rules: this.rules });
       c.key = `e${this.enemies.length + added.length}`;
-      const same = this.enemies.filter(e => e.id === id).length + added.filter(e => e.id === id).length;
-      if (same) c.name += ` ${'ABCDEFGH'[same]}`;
+      c.name = this.freeName(c.name, id, added);
       c.summoned = true;
       c.stats.hp = c.hp = Math.max(1, Math.round(c.stats.hp * this.sizeFactor));
       c.stats.atk = Math.round(c.stats.atk * this.sizeFactor);

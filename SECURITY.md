@@ -6,8 +6,8 @@ Tenfold is in 0.x: only the latest minor version receives fixes.
 
 | Version | Supported |
 | --- | :---: |
-| 0.10.x | yes |
-| < 0.10 | no |
+| 0.12.x | yes |
+| < 0.12 | no |
 
 ## Reporting a vulnerability
 

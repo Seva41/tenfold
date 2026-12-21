@@ -124,6 +124,20 @@ describe('combate', () => {
     expect(boss.buffs[0].turns).toBe(DEFAULT_RULES.lastingTurns);
   });
 
+  it('los refuerzos llevan una letra libre entre los que siguen en pie, por larga que sea la pelea', () => {
+    const boss = foe('jefe', 10);
+    const b = new Battle({ party: [hero()], enemies: [boss], rng: seeded(7), catalog: CATALOG, zoneLevel: 3 });
+    b.summon(boss, ['slime', 'slime'], []);
+    expect(b.enemies.slice(1).map(e => e.name)).toEqual(['slime', 'slime B']);
+    for (let i = 0; i < 12; i++) {
+      b.enemies.slice(1).forEach((e, k) => { if (k % 2 === i % 2) e.hp = 0; });
+      b.summon(boss, ['slime', 'slime', 'slime', 'slime'], []);
+      const alive = b.living('enemy').map(e => e.name);
+      expect(new Set(alive).size).toBe(alive.length);
+      for (const n of alive) expect(n).toMatch(/^(jefe|slime( [A-E])?)$/);
+    }
+  });
+
   it('el sueño se quita con un golpe pero no con el veneno', () => {
     const e = foe('golem');
     const b = new Battle({ party: [hero()], enemies: [e], rng: seeded(8), catalog: CATALOG });

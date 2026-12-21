@@ -2,6 +2,35 @@
 
 Tenfold is at 0.x: minor versions may include breaking changes. Each version has its tag `v<version>`.
 
+## 0.12.0
+
+**Desktop template** (copy `desktop/main.cjs` and `desktop/preload.cjs` again to get these)
+
+- **Electron's default menu is gone.** It carried Reload (Ctrl/Cmd+R), which dropped unsaved progress without asking,
+  and page zoom. macOS keeps a minimal menu (About, Hide, Quit, Window) and Windows and Linux have none; `cfg.menu`
+  sets your own. A zoom left over from before is reset. In an unpackaged app, F12 opens the developer tools.
+- **Closing the window asks the game first.** `onCloseRequest(cb)` (`platform/desktop`) registers who decides; the
+  window closes when the game calls `quitGame()`, or by itself if nobody registered or the page doesn't answer within
+  two seconds. `confirmQuit(message, detail)` is a system dialog for when the game can't ask with its own.
+- **If the game's page crashes**, a dialog offers to open it again instead of leaving a dead window.
+- `cfg.text` changes the texts of those dialogs (English by default).
+
+**Fixes**
+
+- `battle/battle`: **a summoned enemy takes a letter that's free among the ones still standing**. Fallen ones counted
+  too, so in a long fight the ninth summon of a kind was called "… undefined".
+- `input/gamepad`: **the gamepad does nothing while the window isn't focused**, and what was held is released. Browsers
+  report it to unfocused windows too.
+- `input/gamepad`, `render/glyphs`: the key names written in texts and the run/walk notice follow the language
+  (`uiText.pad`); they were always in Spanish. A full `UiText` table of your own needs the new `pad` group.
+- `audio/sound`: a sound effect that failed to load is tried again next time, and keys pressed while a zone's music is
+  decoding no longer skip to its next track.
+- `scenes/map`: an auto event that throws isn't run again until the map is entered anew (it repeated every 50 ms
+  forever). `MapWorld.autoEvent(skip?)` can leave some out.
+- `rpg/state`: `addGold` ignores an amount that isn't a finite number.
+
+No balance change: seeded battles give the same results as in 0.11.1.
+
 ## 0.11.1
 
 **Fixes**

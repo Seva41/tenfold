@@ -4,7 +4,7 @@
 // la extiende con sus eventos y su forma de correrlos; lo demás se cambia con ganchos (métodos protegidos que se
 // sobrescriben) y con `mapConfig`.
 import Phaser from 'phaser';
-import type { Cmd, CustomCmd, Dir, EffectCmd, MapEvent, MapMeta, RouteStep, Target } from '../events/dsl';
+import type { Cmd, CustomCmd, Dir, EffectCmd, EventPage, MapEvent, MapMeta, RouteStep, Target } from '../events/dsl';
 import { framesToMs, type EventState } from '../events/interp';
 import { ActionInput, DEFAULT_ACTIONS, type DefaultAction } from '../input/actions';
 import { DEFAULT_LAYOUT, GridActor, stepActor, type SpriteLayout } from '../map/actor';
@@ -79,6 +79,8 @@ export abstract class GridMapScene<X extends CustomCmd = never, A extends string
   private autoGuard = 0;
   /** Eventos paralelos que todavía no terminan su vuelta. */
   private readonly parallelRunning = new Set<MapLiveEvent<X>>();
+  /** Eventos automáticos que fallaron, con la página que corría (`runAuto`). */
+  private readonly failedAuto = new WeakMap<MapLiveEvent<X>, EventPage<X>>();
   /** Tras patinar en el hielo no se camina hasta soltar las flechas (si no, se sigue de largo sin querer). */
   private waitRelease = false;
   private sliding = false;
@@ -260,6 +262,16 @@ export abstract class GridMapScene<X extends CustomCmd = never, A extends string
     finally { this.busy = false; this.clearKeys(); }
   }
 
+  /**
+   * Un evento automático que falla no se repite mientras siga en la misma página: si no, volvería a fallar en cada
+   * vuelta, para siempre, con el jugador sin poder moverse. Se vuelve a intentar al entrar de nuevo al mapa.
+   */
+  private async runAuto(e: MapLiveEvent<X>) {
+    const page = e.page;
+    try { await this.runEvent(e); }
+    catch (err) { console.error('Evento automático', this.mapId, e.ev.id, err); if (page) this.failedAuto.set(e, page); }
+  }
+
   /** Un personaje (no un objeto) gira hacia el jugador. */
   protected facePlayer(e: MapLiveEvent<X>) {
     if (e.body.charRow < 0 || e.body.isObject) return;
@@ -316,8 +328,8 @@ export abstract class GridMapScene<X extends CustomCmd = never, A extends string
     const ok = keys.take('ok'), cancel = keys.take('cancel');
     if (this.busy || this.player.moving) return;
 
-    const auto = world.autoEvent();
-    if (auto && time >= this.autoGuard) { this.autoGuard = time + 50; void this.runEvent(auto); return; }
+    const auto = world.autoEvent(e => this.failedAuto.get(e) === e.page);
+    if (auto && time >= this.autoGuard) { this.autoGuard = time + 50; void this.runAuto(auto); return; }
     if (time >= this.nextParallel) {
       this.nextParallel = time + 150;
       for (const e of world.parallelEvents()) void this.runParallel(e);
