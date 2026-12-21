@@ -32,7 +32,8 @@ function slotHeader(kit: UiKit, title: string, hint: string) {
   const head = kit.label(title, c.accent).setPosition(28, 14);
   let sub = kit.keyLabel(hint, c.hint, 20, 28, 54);
   box.add([head, sub]);
-  return { box, set: (t: string, h: string) => { head.setText(t); sub.destroy(); sub = kit.keyLabel(h, c.hint, 20, 28, 54); box.add(sub); } };
+  // La ranura elegida va como título: con un nombre largo no cabría a tamaño completo.
+  return { box, set: (t: string, h: string) => { kit.fit(head.setText(t), 860 - 56); sub.destroy(); sub = kit.keyLabel(h, c.hint, 20, 28, 54); box.add(sub); } };
 }
 
 /** Elegir ranura para guardar. Devuelve la ranura donde se guardó, o -1 si se volvió sin guardar. */

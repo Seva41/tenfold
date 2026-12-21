@@ -27,7 +27,9 @@ void ui.kit.toast('Game saved');
 - `say` splits the text into lines and boxes (`dialog.lines` per box), with codes (`\C[n]`, `\N[1]`) and button marks
   (`{ok}`). `pos` moves it to the top or the middle and `dim` darkens what is behind. With `hold`, the last box stays
   on screen while the player chooses.
-- `list` grows upward from `bottom` and scrolls with more than `list.rows` options. `cancel` is the index cancelling
+- `list` grows upward from `bottom` and scrolls with more than `list.rows` options. A row wider than the box shrinks
+  its font (down to `LIST_MIN_SCALE` of the theme size) instead of spilling out; `fit` does the same for any one-line
+  text. `cancel` is the index cancelling
   returns (or -1 with `allowCancel`); `dim` greys out options; `initial` picks the highlighted one on open.
 - `panel` and `label` give you the pieces with the same look, to build your own menus. `kit.key()` waits for the next
   menu key (`ok`, `cancel` or a direction) and `kit.input.raw()` for the next key of any kind (for typing).

@@ -1,6 +1,6 @@
 {
   "name": "tenfold-engine",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "Tenfold Engine: a 2D turn-based RPG engine in TypeScript on Phaser 4",
   "keywords": [
     "rpg",

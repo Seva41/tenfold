@@ -41,6 +41,9 @@ export interface MessageOptions {
   hold?: boolean;
 }
 
+/** Lo más que `list` (y `fit`) achica la letra de una línea larga para que quepa (fracción del tamaño de la letra). */
+export const LIST_MIN_SCALE = 0.7;
+
 export interface ListOptions {
   /** Esquina izquierda e inferior de la lista: crece hacia arriba desde `bottom`. */
   x: number;
@@ -138,6 +141,17 @@ export class UiKit {
     return this.scene.add.text(0, 0, text, { fontFamily: this.font, fontSize: size, color });
   }
 
+  /**
+   * Achica la letra de un texto de una línea hasta que mida `maxW` o menos, sin bajar de `minScale` de `size` (si aun así
+   * no cabe, queda en ese mínimo). Devuelve el tamaño con que quedó.
+   */
+  fit(text: Phaser.GameObjects.Text, maxW: number, size = this.theme.size, minScale = LIST_MIN_SCALE) {
+    const min = Math.ceil(size * minScale);
+    text.setFontSize(size);
+    while (text.width > maxW && size > min) text.setFontSize(--size);
+    return size;
+  }
+
   /** Dibuja líneas con tramos de color (y botones) dentro de un contenedor. */
   drawSpans(c: Phaser.GameObjects.Container, lines: Span[][], x: number, y: number, width: number, center = false) {
     const { size, lineH } = this.theme;
@@ -206,6 +220,10 @@ export class UiKit {
     box.add(cursor);
     const rows = Array.from({ length: visible }, (_, i) => this.label('').setPosition(56, 16 + i * L));
     box.add(rows);
+    // Una fila que no cabe en el ancho achica su letra (hasta LIST_MIN_SCALE) en vez de salirse del cuadro, centrada en
+    // su línea.
+    const maxW = o.width - 56 - 24;
+    const fitRow = (r: Phaser.GameObjects.Text, i: number) => r.setY(16 + i * L + Math.round((theme.size - this.fit(r, maxW)) / 2));
     const more = this.label('', c.hint, 18).setPosition(o.width - 40, h - 26);
     box.add(more);
     const dim = o.dim ?? [];
@@ -213,7 +231,7 @@ export class UiKit {
     try {
       for (;;) {
         top = scrollTop(sel, top, visible);
-        rows.forEach((r, i) => r.setText(options[top + i]).setColor(dim[top + i] ? c.dim : c.text));
+        rows.forEach((r, i) => fitRow(r.setText(options[top + i]).setColor(dim[top + i] ? c.dim : c.text), i));
         more.setText(scrollHint(top, visible, options.length));
         cursor.setPosition(20, 16 + (sel - top) * L);
         o.onMove?.(sel);

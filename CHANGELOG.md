@@ -2,6 +2,17 @@
 
 Tenfold is at 0.x: minor versions may include breaking changes. Each version has its tag `v<version>`.
 
+## 0.11.1
+
+**Fixes**
+
+- `ui/kit`: **a `list` row that doesn't fit the box shrinks its font** (down to `LIST_MIN_SCALE`, 70 % of the theme
+  size) instead of spilling past the right edge, centered on its line. The new `fit(text, maxW)` does the same for any
+  one-line text.
+- `ui/menus/slots`: the chosen slot shown as the header title (Load / Delete) also fits its box.
+
+No behavior changes otherwise: seeded battles give the same results as in 0.11.0.
+
 ## 0.11.0
 
 **New**
