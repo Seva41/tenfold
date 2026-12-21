@@ -8,7 +8,7 @@ import '../../src/render/graphics';   // arcos baratos, textos completos, píxel
 import '../../src/input/gamepad';     // el mando llega como teclas
 import '../../src/input/pointer';     // el puntero se esconde cuando no se usa
 import { setLocale } from '../../src/text/locale';
-import { Boot, exampleApi, Fight, MapView, registerGame, Splash, Title, Ui } from './scenes';
+import { Boot, Cinematics, exampleApi, Fight, MapView, registerGame, Splash, Title, Ui } from './scenes';
 
 setLocale('en');
 
@@ -23,8 +23,8 @@ const game = new Phaser.Game({
   render: { sdfShapes: false },
   backgroundColor: '#0b0f1a',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  // La interfaz va al final: se dibuja encima del mapa y del combate. La presentación, primero (no sale con Playwright).
-  scene: [Splash, Boot, Title, MapView, Fight, Ui],
+  // La interfaz va al final: se dibuja encima del mapa, de las cinemáticas y del combate. La presentación, primero (no sale con Playwright).
+  scene: [Splash, Boot, Title, MapView, Cinematics, Fight, Ui],
 });
 registerGame(game);
 (window as unknown as { example: typeof exampleApi }).example = exampleApi;

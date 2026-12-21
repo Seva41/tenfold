@@ -42,7 +42,7 @@ function drawTiles(c: Ctx) {
   tile(c, T.bed, c => { rect(c, '#b07a45', 0, 0, 16, 16); rect(c, '#e8e8f0', 3, 1, 10, 4); rect(c, '#4d6fd0', 3, 5, 10, 10); });
   tile(c, T.table, c => { rect(c, '#b07a45', 0, 0, 16, 16); rect(c, '#7b4e26', 1, 3, 14, 9); rect(c, '#5b3a1e', 2, 12, 2, 3); rect(c, '#5b3a1e', 12, 12, 2, 3); });
   tile(c, T.plate, c => { rect(c, '#c8a46a', 0, 0, 16, 16); rect(c, '#8c8ea0', 2, 2, 12, 12); rect(c, '#a9abbd', 3, 3, 10, 1); });
-  tile(c, T.rock, c => { grass(c, false); c.fillStyle = '#8a8a92'; c.beginPath(); c.arc(8, 9, 6, 0, Math.PI * 2); c.fill(); rect(c, '#a8a8b2', 5, 5, 3, 2); });
+  tile(c, T.rock, c => { c.fillStyle = '#8a8a92'; c.beginPath(); c.arc(8, 9, 6, 0, Math.PI * 2); c.fill(); rect(c, '#a8a8b2', 5, 5, 3, 2); });
 }
 
 /** Un personaje simple: cuerpo, cabeza y ojos según hacia dónde mira; `step` mueve los pies. */

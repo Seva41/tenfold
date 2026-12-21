@@ -24,14 +24,15 @@ anota en los tres.
 - Verificar: `npx tsc --noEmit && npx vitest run`. Logo: `npx tsx tools/logo.ts [--preview=<png>]`.
 - Módulos: `battle/` (combate; reglas, textos y estados de fábrica en `battle/rules.ts`: un número de balance nuevo va
   ahí, no como constante; `bestiary`, `auto` y `gauntlet`: bestiario, jugador automático y combates seguidos), `events/` (lenguaje e intérprete; `createInterpreter` para los comandos de un juego),
-  `map/` (`grid` y `world` sin Phaser; `actor` y `effects` con Phaser), `rpg/` (estado de partida y curva de niveles),
+  `map/` (`grid` y `world` sin Phaser; `actor`, `effects` y `tiled` con Phaser), `rpg/` (estado de partida y curva de niveles),
   `save/` (ranuras y revisión de lo leído), `ui/` (diálogos, listas, elecciones y avisos con `UiKit`; tema y teclas
   de los menús; `ui/battle`, combate por menús; `ui/menus/*`, menús completos sobre un store; `ui/card`, `ui/zone`;
   `ui/menus/title` y `ui/menus/debug`: menú del título y de depuración),
-  `scenes/` (`GridMapScene`, `UiScene`, `TurnBattleScene`, `SplashScene` y `TitleScene` para extender con ganchos,
-  `createHost`),
+  `scenes/` (`GridMapScene`, `UiScene`, `TurnBattleScene`, `CutawayScene`, `SplashScene` y `TitleScene` para extender
+  con ganchos, `createHost`; los ganchos que `CutawayScene` comparte con `GridMapScene` se llaman igual),
   `text/` (`locale`: textos del motor en español e inglés, `uiText`), `audio/` (`synth` y `compose`: música por
-  código), `platform/` (`desktop`: el puente de la app de escritorio), `input/`, `render/`, `dev/` (herramientas:
+  código), `platform/` (`desktop`: el puente de la app de escritorio), `input/`, `render/` (`pixels`, `sheet` y `timeline`: cinemáticas dibujadas; `pixels` y `timeline` sin Phaser, y todo
+  dibujo sale solo del tiempo), `dev/` (herramientas:
   `walker`, `lint`, `autotile`, `debug`; sin `fs`: reciben los datos) y `engine.ts` (`ENGINE_NAME`). Fuera de `src/`:
   `node/` (herramientas que sí usan Node: `capture`, con Vite y Playwright como dependencias opcionales; no entran a
   `tests/limite.test.ts`) y `desktop/` (plantilla de Electron en CommonJS: `main.cjs` y `preload.cjs`, que un juego

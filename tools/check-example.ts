@@ -1,5 +1,5 @@
 // Juega el ejemplo básico en Chromium sin interfaz y guarda capturas: la presentación, el título, partida nueva, cofre,
-// compañero que se une, bloque sobre la losa, la casa (descanso y guardado), el menú, la depuración, el combate contra
+// compañero que se une, bloque sobre la losa y su cinemática, la casa (descanso y guardado), el menú, la depuración, el combate contra
 // el jefe y Continuar desde el título. Después arma el juego en otras resoluciones (ancha, chica y vertical) y juega un
 // combate en cada una. Avisa si algo no pasó o si la página tuvo errores.
 // Uso: npx tsx tools/check-example.ts [carpeta]
@@ -53,6 +53,16 @@ await walk('UURRUR'); await walk('D');
 await page.waitForTimeout(400);
 await shot('block');
 check(!!(await state()).flags.Bridge, 'the block on the plate turns on "Bridge"');
+
+// La roca vuela en una cinemática encima del mapa (en pausa) y al terminar se vuelve donde estaba.
+const cutaway = () => page.evaluate(() => (window as any).example.cutaway());
+await page.waitForFunction(() => (window as any).example.cutaway() > 1.6, null, { timeout: 10000 });
+await shot('cutaway');
+const before = await state();
+await page.waitForFunction(() => !(window as any).example.map()?.busy && (window as any).example.map(), null, { timeout: 15000 });
+await page.waitForTimeout(400);
+const after = await state();
+check(await cutaway() === null && after.map === before.map && after.x === before.x && after.y === before.y, 'the cutaway ends and the game goes back to the map');
 
 // Menú: objetos, formación y guardar.
 await key('Escape', 1, 400); await shot('menu');

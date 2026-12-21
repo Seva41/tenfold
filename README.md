@@ -109,6 +109,8 @@ code, so you can read it, debug it and step through it as if it were your own.
 
   Your game supplies the art, sounds and tutorials through hooks.
 - A menu-driven battle UI, to play battles before you draw anything.
+- Cinematics drawn pixel by pixel: smoke, rocks, shockwaves and light from code, a clock with cues, and a scene that
+  shows another map on top of the current one and goes back.
 - A splash screen that loads while it shows: the "made with Tenfold Engine" seal, or the logo large with the name.
 - A title scene with Continue, New game, Options, Credits and, in a desktop app, Quit.
 
@@ -269,11 +271,11 @@ if (page) await run(page.cmds, { state, host, map, event: event.id });
 
 - a village with an elder who wanders;
 - a chest and a companion who joins;
-- a block you push onto a pressure plate to open the way;
+- a block you push onto a pressure plate to open the way, with a short drawn cinematic;
 - a house with a bed to rest and save;
 - tall grass with random battles, and a boss with a phase.
 
-In about 600 lines it shows:
+In about 700 lines it shows:
 
 - the splash, the title and the base scenes;
 - maps written as characters and `createHost`;
@@ -296,6 +298,7 @@ npm run example:check   # plays it in headless Chromium at several resolutions a
 | `data.ts` | Skills, enemies, items, party members, the level curve, the save, the maps and their events. |
 | `scenes.ts` | The event host, the splash, the title, the battle, the UI scene (with its menu and debug menu) and the map scene. |
 | `art.ts` | Tiles and characters drawn on a canvas. |
+| `cinematic.ts` | The drawings of the cinematic: a rock that blows up. |
 | `main.ts` | The Phaser game with the engine's patches. |
 
 ## Modules
@@ -307,11 +310,14 @@ npm run example:check   # plays it in headless Chromium at several resolutions a
 | `battle/bestiary`, `battle/auto`, `battle/gauntlet` | Bestiary and completion; auto player; back-to-back battles with a bench. | no |
 | `events/dsl`, `events/interp`, `events/worldmap` | Event language, interpreter, and where each map sits on the world map. | no |
 | `map/grid`, `map/world` | Directions and per-side collision; the live map (events, passability, triggers, blocks, ice, encounters). | no |
-| `map/actor`, `map/effects` | Tile-based character with shadow and depth, the animated step; fades and camera. | yes |
+| `map/actor`, `map/effects`, `map/tiled` | Tile-based character with shadow and depth, the animated step; fades, camera and balloons; loading and drawing Tiled maps. | yes |
 | `map/ambient` | Animated surroundings: water, lava, leaves, butterflies, weather and clouds. | yes |
 | `map/codemap` | Maps written as characters: `parseCodeMap` (no Phaser) and `drawCodeMap`. | partly |
 | `scenes/map`, `scenes/ui`, `scenes/host` | Map scene (`GridMapScene`) and UI scene (`UiScene`) to extend, and the events' `Host` built from them. | yes |
 | `scenes/battle` | Drawn battle scene (`TurnBattleScene`), with its configuration and hooks. | yes |
+| `scenes/cutaway` | A cinematic in another map (`CutawayScene`, `playCutaway`). | yes |
+| `render/pixels`, `render/timeline` | Pixel-by-pixel drawing tools; the clock of a cinematic with its cues (`Timeline`) and a drawing cap (`FrameCap`). | no |
+| `render/sheet` | An image in the scene drawn again on each frame (`PixelSheet`). | yes |
 | `scenes/splash`, `scenes/title` | Splash screen (`SplashScene`), engine seal (`madeWith`) and large logo (`engineMark`); title scene (`TitleScene`). | yes |
 | `rpg/state`, `rpg/progress` | Base save state (`PartyState`, `RpgState`) and level curve (`createProgression`). | no |
 | `save/slots`, `save/sanitize` | Save slots and validation of what is read (never inherited keys such as `__proto__` or `constructor`). | no |
@@ -353,6 +359,7 @@ The guide lives in [`docs/`](docs/README.md), one file per topic:
   - [Tile map](docs/map.md)
   - [Base scenes](docs/scenes.md)
   - [Title, splash and surroundings](docs/title-splash-ambient.md)
+  - [Drawn cinematics](docs/cinematics.md)
 - Interface and text:
   - [UI](docs/ui.md)
   - [Menus](docs/menus.md)
@@ -388,6 +395,7 @@ The guide lives in [`docs/`](docs/README.md), one file per topic:
 - [x] Animated surroundings: weather, water and particles per map.
 - [x] Bestiary, auto player and back-to-back battles.
 - [x] Texts in Spanish and English.
+- [x] Drawn cinematics, also in another map.
 - [x] Tools: automatic playthrough, map checks, autotile and music in code.
 - [x] Title scene, debug menu, headless captures and an Electron desktop template.
 - [x] Continuous integration: types, tests and the example played in Chromium on every push.

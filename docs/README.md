@@ -10,6 +10,7 @@
 | [Tile map](map.md) | Collision, events, blocks, ice, encounters, characters and maps written as characters. |
 | [Base scenes](scenes.md) | `GridMapScene`, `UiScene`, `createHost` and menu-driven battles. |
 | [Title, splash and surroundings](title-splash-ambient.md) | The title scene and menu, the splash screen, weather, water and particles on the map. |
+| [Drawn cinematics](cinematics.md) | Scenes drawn pixel by pixel: drawing tools, the clock with its cues, and a scene that plays in another map. |
 | [Interface](ui.md) | `UiKit`: dialogue, lists, choices, toasts, cards and the zone name. |
 | [Menus](menus.md) | Items, equipment, formation, shop, slots, options, naming, bestiary, travel map, credits and title. |
 | [Debug menu](debug.md) | A debug menu with ready-made entries, and helpers to build yours. |

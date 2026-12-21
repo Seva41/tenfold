@@ -2,6 +2,23 @@
 
 Tenfold is at 0.x: minor versions may include breaking changes. Each version has its tag `v<version>`.
 
+## 0.13.0
+
+**New** (guide: [Drawn cinematics](docs/cinematics.md))
+
+- `render/pixels`: **tools to draw pixel by pixel** from the time alone, without Phaser: smoke, rocks, shockwaves, light,
+  sparkles, small drawings written as text, noise and dither, on an image of any size.
+- `render/sheet`: `PixelSheet`, an image in the scene that is drawn again on each frame.
+- `render/timeline`: `Timeline`, **the clock of a cinematic**. It runs each cue at its second and wakes up whoever waits,
+  also if the scene shuts down halfway. `FrameCap` limits how often you draw.
+- `scenes/cutaway`: `CutawayScene`, **a cinematic in another map**, on top of the current one and without changing the
+  save, and `playCutaway`, which shows it and goes back.
+- `map/tiled` (`preloadTiled`, `drawTiled`) and `balloonText` in `map/effects`: what `GridMapScene` did inside, for other
+  scenes.
+- The example has a cinematic: the rock that closes the path blows up when the block is on the plate.
+
+No behavior changes otherwise: seeded battles give the same results as in 0.12.0.
+
 ## 0.12.0
 
 **Desktop template** (copy `desktop/main.cjs` and `desktop/preload.cjs` again to get these)

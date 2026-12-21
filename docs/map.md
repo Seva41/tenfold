@@ -59,7 +59,9 @@ else if (dir && world.passable(player.x, player.y, dir, player)) {
 - `tenfold-engine/map/grid`:
   - `DIRS`, `DELTA`, `REVERSE` and `dirToward`;
   - `edgeBlocked`: the per-side collision bits, for a bot that walks the map.
-- `tenfold-engine/map/effects`: `fadeOut` and `fadeIn` as promises, and `followCamera`.
+- `tenfold-engine/map/effects`: `fadeOut` and `fadeIn` as promises, `followCamera`, and `balloonText` (the balloon over a
+  character).
+- `tenfold-engine/map/tiled`: `preloadTiled` and `drawTiled`, how `GridMapScene` loads and draws a Tiled map.
 
 ## Maps without Tiled
 

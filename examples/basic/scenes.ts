@@ -1,6 +1,7 @@
 // Las escenas del ejemplo, sobre las escenas base del motor: la presentación (SplashScene), el título (TitleScene), el
 // mapa (GridMapScene) con mapas escritos en el código, la interfaz (UiScene) con los menús hechos (objetos, formación,
-// bestiario, depuración), el combate (TurnBattleScene) y el puente entre los eventos y las escenas (createHost).
+// bestiario, depuración), el combate (TurnBattleScene), una cinemática dibujada (CutawayScene) y el puente entre los
+// eventos y las escenas (createHost).
 import Phaser from 'phaser';
 import { Battle, makeEnemy, seeded, setBattleCatalog } from '../../src/battle/battle';
 import type { Cmd, Dir, MapMeta } from '../../src/events/dsl';
@@ -14,6 +15,7 @@ import { DEFAULT_MAP_CONFIG, GridMapScene, type MapEntry, type MapSceneConfig } 
 import { UiScene } from '../../src/scenes/ui';
 import { createBestiary } from '../../src/battle/bestiary';
 import { DEFAULT_BATTLE_CONFIG, scaleConfig, TurnBattleScene, type BattleSceneData } from '../../src/scenes/battle';
+import { CutawayScene, playCutaway, type Cutaway } from '../../src/scenes/cutaway';
 import { SplashScene } from '../../src/scenes/splash';
 import { TitleScene } from '../../src/scenes/title';
 import { debugMenu, fpsEntry, pickFrom, toggleEntry } from '../../src/ui/menus/debug';
@@ -26,6 +28,7 @@ import { inventoryMenu } from '../../src/ui/menus/items';
 import { ZoneBanner } from '../../src/ui/zone';
 import engineLogo from '../../src/brand/logo-256.png';
 import { createArt, CH } from './art';
+import { ROCK, rockArt } from './cinematic';
 import { ACTORS, CATALOG, EVENTS, MAPS, ITEMS, Save, TROOPS } from './data';
 
 setBattleCatalog(CATALOG);
@@ -261,9 +264,44 @@ export class MapView extends GridMapScene<never, 'debug'> {
     this.busy = true;
     try { await ui().debug(); } finally { this.busy = false; this.clearKeys(); }
   }
+  // El bloque queda sobre la losa: la roca que tapa el camino vuela en una cinemática (cinematic.ts).
+  protected override onPlates(name: string) {
+    if (name === 'Bridge') void this.showRock();
+    else super.onPlates(name);
+  }
+  private async showRock() {
+    this.busy = true;
+    ui().zone.hide();
+    try { await playCutaway(this, 'cutaway', 'rock', { top: 'ui' }); } finally { this.busy = false; this.clearKeys(); }
+  }
   protected override async startEncounter(troop: string) {
     this.cameras.main.flash(200);
     await fight(troop, true);
+  }
+}
+
+/** Cinemáticas del ejemplo: los mismos mapas y personajes que `MapView`, sin jugador. */
+export class Cinematics extends CutawayScene {
+  constructor() { super('cutaway'); }
+  protected override get mapConfig() { return CONFIG; }
+  protected override get gameState() { return save; }
+  protected override mapEvents(id: number) { return EVENTS[id] ?? []; }
+  protected override preloadMap() { /* nada que cargar */ }
+  protected override buildMap(id: number) { return drawCodeMap(this, MAPS[id], 'tiles'); }
+  protected override charRow(key: string) { return Number(key); }
+  protected override isObjectGraphic(key: string) { return MAP_OBJECTS.has(Number(key)); }
+  protected override cutaway(_id: string): Cutaway<this> {
+    return {
+      art: rockArt,
+      cues: s => {
+        const king = s.actorAt(20, 13);
+        return [
+          { at: ROCK.crack, run: () => { s.jolt(700, 0.002); s.balloon(king, '?'); } },
+          { at: ROCK.burst, run: () => { s.cameras.main.flash(120); s.jolt(500, 0.005); } },
+          ...[0.5, 0.85].map(d => ({ at: ROCK.burst + d, run: () => s.hop(king) })),
+        ];
+      },
+    };
   }
 }
 
@@ -273,6 +311,8 @@ export class MapView extends GridMapScene<never, 'debug'> {
  */
 export const exampleApi = {
   save: () => save, map, ui,
+  /** Segundo en que va la cinemática (null si no hay). */
+  cutaway: () => (game().scene.getScene('cutaway') as Cinematics).second,
   fight: async (troop: string) => {
     const m = map();
     if (m) m.busy = true;

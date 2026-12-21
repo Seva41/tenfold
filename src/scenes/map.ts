@@ -8,14 +8,15 @@ import type { Cmd, CustomCmd, Dir, EffectCmd, EventPage, MapEvent, MapMeta, Rout
 import { framesToMs, type EventState } from '../events/interp';
 import { ActionInput, DEFAULT_ACTIONS, type DefaultAction } from '../input/actions';
 import { DEFAULT_LAYOUT, GridActor, stepActor, type SpriteLayout } from '../map/actor';
-import { fadeOut, followCamera } from '../map/effects';
+import { balloonText, fadeOut, followCamera } from '../map/effects';
 import { DELTA, dirToward } from '../map/grid';
+import { drawTiled, preloadTiled, type TiledConfig } from '../map/tiled';
 import { EncounterCounter, MapWorld, pickEncounter, type LiveEvent } from '../map/world';
 
 /** Adónde entra el jugador al empezar la escena (`scene.start(clave, entrada)`). */
 export interface MapEntry { map: number; x: number; y: number; dir?: Dir }
 
-export interface MapSceneConfig {
+export interface MapSceneConfig extends TiledConfig {
   /** Zoom de la cámara (pixel art: un entero). */
   zoom: number;
   /** Duración de un paso caminando, corriendo, deslizándose en el hielo y paseando (los personajes que pasean). */
@@ -30,12 +31,6 @@ export interface MapSceneConfig {
   shadow?: string;
   tilesheet?: string;
   layout: SpriteLayout;
-  /** Carpeta de los mapas de Tiled (`map<id>.json`) y de sus datos (`map<id>.meta.json`). */
-  mapPath: string;
-  /** Nombre del tileset en Tiled y clave de su imagen. */
-  tileset: { name: string; key: string };
-  /** Capas del mapa y su profundidad. Sin esto, todas las capas en orden, desde 0. */
-  layers?: { name: string; depth: number }[];
   /** Fundido al entrar a un mapa y al transferir (ms). */
   fadeInMs: number;
   fadeMs: number;
@@ -170,9 +165,7 @@ export abstract class GridMapScene<X extends CustomCmd = never, A extends string
 
   /** Carga el mapa de Tiled y sus datos (`mapPath`). Sobrescríbelo para mapas armados de otra forma. */
   protected preloadMap(id: number) {
-    const path = this.mapConfig.mapPath;
-    if (!this.cache.tilemap.exists(`map${id}`)) this.load.tilemapTiledJSON(`map${id}`, `${path}map${id}.json`);
-    if (!this.cache.json.exists(`meta${id}`)) this.load.json(`meta${id}`, `${path}map${id}.meta.json`);
+    preloadTiled(this, id, this.mapConfig);
   }
 
   /** Datos del mapa (colisión, regiones, combates). */
@@ -180,12 +173,7 @@ export abstract class GridMapScene<X extends CustomCmd = never, A extends string
 
   /** Dibuja el mapa y devuelve su tamaño en píxeles. Sobrescríbelo para mapas armados de otra forma. */
   protected buildMap(id: number): { widthInPixels: number; heightInPixels: number } {
-    const c = this.mapConfig;
-    const map = this.make.tilemap({ key: `map${id}` });
-    const tiles = map.addTilesetImage(c.tileset.name, c.tileset.key)!;
-    const layers = c.layers ?? map.layers.map((l, i) => ({ name: l.name, depth: i }));
-    for (const l of layers) map.createLayer(l.name, tiles)!.setDepth(l.depth);
-    return map;
+    return drawTiled(this, id, this.mapConfig);
   }
 
   create() {
@@ -455,11 +443,7 @@ export abstract class GridMapScene<X extends CustomCmd = never, A extends string
   async balloon(target: Target, id: number, eventId: number) {
     const a = this.actorOf(target, eventId);
     if (!a) return;
-    const Z = this.mapConfig.zoom;
-    const t = this.add.text(a.sprite.x, a.sprite.y - 12, BALLOONS[id] ?? '!', {
-      fontFamily: this.mapConfig.balloonFont, fontSize: 30, color: '#202020', backgroundColor: '#ffffff', padding: { x: 8, y: 2 }, fontStyle: 'bold',
-    }).setOrigin(0.5, 1).setScale(1 / Z).setDepth(50);
-    this.tweens.add({ targets: t, y: t.y - 3, duration: 250, yoyo: true });
+    const t = balloonText(this, a, BALLOONS[id] ?? '!', this.mapConfig);
     await this.wait(framesToMs(48));
     t.destroy();
   }

@@ -99,5 +99,6 @@ const result = await runBattle(new Battle({ party, enemies, rng: seeded(seed), i
 io.close();
 ```
 
-For the drawn battle scene, see [Battle scene](battle-scene.md). For the splash and the title, see
+For the drawn battle scene, see [Battle scene](battle-scene.md). For `CutawayScene`, a scene that plays in another map,
+see [Drawn cinematics](cinematics.md). For the splash and the title, see
 [Title, splash and surroundings](title-splash-ambient.md).
