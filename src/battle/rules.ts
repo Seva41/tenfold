@@ -45,6 +45,11 @@ export interface BattleRules {
   guardMult: number;
   /** Magia que recupera un integrante al defender, con el ataque básico y al empezar cada turno. */
   mpGuard: MpGain;
+  /**
+   * Desgaste de `mpGuard`: cada vez que un integrante recupera magia al defender, la siguiente en el mismo combate rinde
+   * esta fracción de la anterior (0,5: 20 %, 10 %, 5 %...). Con 1 rinde siempre lo mismo.
+   */
+  mpGuardDecay: number;
   mpAttack: MpGain;
   mpTurn: MpGain;
   /** Un aliado caído se levanta solo tras estas rondas enteras en el suelo (sin banca), con esta fracción de su vida. */
@@ -138,6 +143,7 @@ export const DEFAULT_RULES: Readonly<BattleRules> = {
   resistMult: 0.5,
   guardMult: 0.5,
   mpGuard: { frac: 0.2, min: 3 },
+  mpGuardDecay: 1,
   mpAttack: { frac: 0.08, min: 1 },
   mpTurn: { frac: 0.03, min: 1 },
   reviveRounds: 3,

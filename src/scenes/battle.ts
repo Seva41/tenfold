@@ -1019,11 +1019,20 @@ export class TurnBattleScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Ayuda de un comando de la barra (0 atacar, 1 habilidad, 2 objeto, 3 defender, 4 huir, 5 estado) para quien elige
+   * (`this.current`). Un juego puede dar una más precisa; por ejemplo, cuánta magia recupera al defender (`b.guardMp`).
+   */
+  protected commandHelp(i: number, b: Battle): string {
+    const t = uiText.battle;
+    return i === 4 && !b.canEscape ? t.noEscape : t.help[i];
+  }
+
   /** Barra de comandos horizontal: seis botones con ícono y el nombre del elegido encima. */
   private async commandBar(b: Battle): Promise<number> {
     const t = uiText.battle, cfg = this.battleConfig, col = cfg.colors;
     const names = t.commands, icons = ['attack', 'skill', 'item', 'guard', 'flee', 'status'];
-    const help = t.help.map((h, i) => (i === 4 && !b.canEscape ? t.noEscape : h));
+    const help = names.map((_, i) => this.commandHelp(i, b));
     const disabled = [false, false, false, false, !b.canEscape, false];
     const n = names.length;
     this.dropBanner();

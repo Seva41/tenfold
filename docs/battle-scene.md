@@ -70,6 +70,7 @@ Each hook is a protected method with a default behavior. Override only the ones 
 | `sfx(id)`, `victoryMusic()` | Sounds (`BattleSound`) and the victory screen music. |
 | `fxFor(use)`, `onUse(use)` | Which effect is drawn for each skill or item, and anything of your own when used. |
 | `lesson(id)`, `commandTour()` | Tutorials the first time something happens (`BattleLesson`) and the tour of the command bar. |
+| `commandHelp(i, battle)` | The help text of each command in the bar, for whoever is choosing (`this.current`). |
 | `roundLabel(round)`, `memberName(id)`, `heroName()` | Texts: the round, a member and the hero (`\N[1]`). |
 | `foeSlots(n, boss)` | Where each enemy stands. |
 | `shake(ms, strength)`, `key()` | Screen shake (in case the player turned it off) and where keys come from. |

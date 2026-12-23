@@ -75,6 +75,26 @@ describe('combate', () => {
     expect(ev.find(x => x.t === 'shield')).toMatchObject({ n: 2 });
   });
 
+  it('defender rinde siempre lo mismo, salvo con `mpGuardDecay`', () => {
+    const rests = (rules?: Partial<typeof DEFAULT_RULES>) => {
+      const h = hero({ mp: 0, stats: { ...hero().stats, mp: 100 } });
+      const b = new Battle({ party: [h], enemies: [foe('slime')], rng: seeded(6), catalog: CATALOG, rules });
+      return [1, 2, 3, 4].map(() => { const n = b.guardMp(h), mp = h.mp; b.perform(h, { kind: 'guard' }); expect(h.mp - mp).toBe(n); return n; });
+    };
+    expect(rests()).toEqual([20, 20, 20, 20]);
+    expect(rests({ mpGuardDecay: 0.5 })).toEqual([20, 10, 5, 3]);
+  });
+
+  it('defender con la magia llena no gasta el desgaste, y cada integrante lleva el suyo', () => {
+    const a = hero(), z = hero({ key: 'p1', mp: 0 });
+    const b = new Battle({ party: [a, z], enemies: [foe('slime')], rng: seeded(6), catalog: CATALOG, rules: { mpGuardDecay: 0.5 } });
+    expect(b.guardMp(a)).toBe(0);
+    expect(b.perform(a, { kind: 'guard' }).map(e => e.t)).toEqual(['guard']);
+    b.perform(z, { kind: 'guard' });
+    a.mp = z.mp = 0;
+    expect([b.guardMp(a), b.guardMp(z)]).toEqual([6, 3]);
+  });
+
   it('un ataque cargado se anuncia y aturdir lo interrumpe', async () => {
     const e = foe('cargador');
     const b = new Battle({ party: [hero()], enemies: [e], rng: seeded(4), catalog: CATALOG });

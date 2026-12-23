@@ -125,6 +125,8 @@ export interface Combatant {
   // ---- Solo el equipo ----
   /** Ronda en que cayó (se levanta solo después de `reviveRounds` rondas enteras; ver autoRevive). */
   koRound?: number;
+  /** Veces que recuperó magia al defender en este combate (con `mpGuardDecay`, cada una rinde menos). */
+  guardRests?: number;
 }
 
 export type Action =
@@ -673,7 +675,7 @@ export class Battle {
       actor.guard = true;
       events.push({ t: 'guard', who: actor });
       // Defenderse también es tomar aire: recupera magia.
-      this.regainMp(actor, this.rules.mpGuard, events);
+      if (this.regainMp(actor, this.guardGain(actor), events)) actor.guardRests = (actor.guardRests ?? 0) + 1;
       return events;
     }
     if (action.kind === 'escape') return events;
@@ -721,12 +723,28 @@ export class Battle {
     return events;
   }
 
-  /** Magia que recupera un integrante del equipo: una fracción de su máximo, con un mínimo. */
-  private regainMp(c: Combatant, gain: MpGain, events?: BEvent[]) {
-    if (c.side !== 'party' || c.mp >= c.stats.mp) return;
-    const n = Math.min(c.stats.mp - c.mp, Math.max(gain.min, Math.round(c.stats.mp * gain.frac)));
+  /** Lo que rinde defender ahora: `mpGuard`, con el desgaste de las veces anteriores en este combate. */
+  private guardGain(c: Combatant): MpGain {
+    const { mpGuard, mpGuardDecay } = this.rules, k = mpGuardDecay ** (c.guardRests ?? 0);
+    return { frac: mpGuard.frac * k, min: Math.round(mpGuard.min * k) };
+  }
+
+  /** Magia que recuperaría un integrante si se defendiera ahora (0 con la barra llena). */
+  guardMp(c: Combatant): number { return this.mpGain(c, this.guardGain(c)); }
+
+  /** Magia que da una recuperación: una fracción del máximo, con un mínimo, sin pasarse de la barra. Solo al equipo. */
+  private mpGain(c: Combatant, gain: MpGain): number {
+    if (c.side !== 'party') return 0;
+    return Math.max(0, Math.min(c.stats.mp - c.mp, Math.max(gain.min, Math.round(c.stats.mp * gain.frac))));
+  }
+
+  /** Un integrante del equipo recupera magia. Devuelve cuánta. */
+  private regainMp(c: Combatant, gain: MpGain, events?: BEvent[]): number {
+    const n = this.mpGain(c, gain);
+    if (!n) return 0;
     c.mp += n;
     events?.push({ t: 'mp', target: c, n });
+    return n;
   }
 
   /** Decide la acción de un enemigo según sus pesos y condiciones, y a quién apunta. */

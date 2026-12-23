@@ -16,7 +16,8 @@
 example:
 
 - enemy damage, criticals and weakness;
-- magic recovered and rounds until a fallen ally gets up;
+- magic recovered (`mpGuardDecay` makes guarding restore less each time in a battle; `battle.guardMp(c)` tells how
+  much it would give now) and rounds until a fallen ally gets up;
 - steal and escape chances;
 - buff layers and shield by rank.
 

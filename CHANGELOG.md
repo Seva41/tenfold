@@ -2,6 +2,18 @@
 
 Tenfold is at 0.x: minor versions may include breaking changes. Each version has its tag `v<version>`.
 
+## 0.14.0
+
+**New**
+
+- `battle/rules`: `mpGuardDecay`, **guarding can restore less magic each time**. Every time a member recovers magic by
+  guarding, the next one in the same battle gives this fraction of the previous one (0.5: 20%, 10%, 5%...). It is 1 by
+  default: always the same, as before. Guarding with full magic doesn't count.
+- `Battle.guardMp(c)`: how much magic a member would recover by guarding now.
+- `scenes/battle`: the `commandHelp(i, battle)` hook, the help text of each command in the bar.
+
+No behavior changes otherwise: seeded battles give the same results as in 0.13.0.
+
 ## 0.13.0
 
 **New** (guide: [Drawn cinematics](docs/cinematics.md))
