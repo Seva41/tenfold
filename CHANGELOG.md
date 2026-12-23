@@ -2,6 +2,13 @@
 
 Tenfold is at 0.x: minor versions may include breaking changes. Each version has its tag `v<version>`.
 
+## Unreleased
+
+**Fixed**
+
+- `ui/menus/bestiary`: a row's text wider than its column now wraps. It used to drop to the next line, leaving the first
+  one empty, and run past the edge of the panel.
+
 ## 0.15.0
 
 **New**

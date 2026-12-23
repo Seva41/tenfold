@@ -82,13 +82,18 @@ export async function bestiaryView(kit: UiKit, store: BestiaryStore, o: Bestiary
     });
     let ly = Math.max(y + P + 18, ty + 36);
     for (const r of d.rows) {
-      dyn.add(kit.label(r.title, c.accent, 18).setPosition(x, ly));
-      let cx = x + 150;
+      const head = kit.label(r.title, c.accent, 18).setPosition(x, ly);
+      dyn.add(head);
+      const left = x + 150, colW = w - 150;
+      let cx = left, extra = 0;
       for (const [text, color] of r.parts) {
-        const l = kit.label(text, color, 18).setPosition(cx, ly);
-        if (cx + l.width > x + w) { cx = x + 150; ly += 26; l.setPosition(cx, ly); }
+        // Una parte más ancha que la columna se corta en líneas; una que no cabe en lo que queda de la línea, baja.
+        const l = kit.para(text, cx, ly, colW, color, 18);
+        if (cx > left && cx + l.width > left + colW) { cx = left; ly += 26 + extra; extra = 0; l.setPosition(cx, ly); }
         dyn.add(l); cx += l.width + 14;
+        extra = Math.max(extra, l.height - head.height);
       }
+      ly += extra;
       ly += 30;
     }
     const pct = Math.round(d.done * 100);
