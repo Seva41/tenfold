@@ -10,6 +10,7 @@ closes the menu, and leave the scene as it was.
 | `ui/menus/items` | `inventoryMenu(kit, store, { tab?, onTab? })` | Items in tabs, with icon, count, tag and details on the right. |
 | `ui/menus/equip` | `equipMenu(kit, store, wanted?)` | Equipment: the party's faces on top and a carousel of cards per slot, showing the stat difference as you move over each one. |
 | `ui/menus/formation` | `formationMenu(kit, store)` | Formation: cards for the active party and the reserve; pick one and then another to swap them. |
+| `ui/menus/member` | `memberSheet(kit, store, at?)` | A member's sheet: HP, MP, experience, stats, equipment and skills, with a tag on the new ones. |
 | `ui/menus/shop` | `shopMenu(kit, products, store)` | Shop: a list with price and how many you own, the details and the gold; each accept buys one. |
 | `ui/menus/slots` | `saveMenu(kit, store)`, `loadMenu(kit, store)` | Save slots (confirming before overwriting a used one) and load slots (load or delete). |
 | `ui/menus/options` | `optionsMenu(kit, rows, { title? })` | Settings in rows: sliders, toggles, cycling values and actions. |
@@ -55,6 +56,25 @@ to equipment from the inventory.
 
 `formationMenu` changes the store's `party` and `reserve` lists in place. `fixed` says who doesn't move (the hero) and
 `hidden`, who isn't listed. `formationSwap` is the swap rule without Phaser, in case you want to test it.
+
+With `sheet` in the store, picking a card asks whether to swap it or view the member's sheet, usually with `memberSheet`:
+
+```ts
+import { memberSheet } from 'tenfold-engine/ui/menus/member';
+
+await memberSheet(ui.kit, {
+  members: [...save.party, ...save.reserve],
+  name: id => ACTORS[id].name, level: id => save.actor(id).level,
+  life: id => [save.actor(id).hp, save.stats(id).hp], magic: id => [save.actor(id).mp, save.stats(id).mp],
+  stats: id => [{ label: 'Attack', value: save.stats(id).atk }],
+  skills: id => save.progression.knownSkills(ACTORS[id], save.actor(id).level)
+    .map(s => ({ name: SKILLS[s].name, desc: SKILLS[s].desc, cost: `${SKILLS[s].mp} MP`, fresh: save.isFresh(id, s) })),
+  seen: id => save.seeSkills(id),   // on moving to another member or closing
+}, 'ana');
+```
+
+Optional: `subtitle`, `inReserve`, `exp`, `worn`, `face` and `icon`. `fresh` in the formation store marks the cards of
+members with skills the player hasn't seen yet.
 
 ## Shop and slots
 

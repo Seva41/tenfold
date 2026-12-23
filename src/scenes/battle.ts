@@ -11,9 +11,10 @@
 // sonidos pasan por `sfx`; los textos, por `uiText.battle` (text/locale.ts).
 import Phaser from 'phaser';
 import { battleRules, rankOf, runBattle, stackMult, statusName, type Action, type Battle, type BEvent, type BuffStat, type Combatant } from '../battle/battle';
-import type { Element, ItemDef, Rank, SkillDef, TargetKind } from '../battle/types';
+import type { Element, ItemDef, Rank, SkillDef, StatKey, TargetKind } from '../battle/types';
 import { keyLine } from '../render/glyphs';
 import { richText, richTextConfig } from '../render/richtext';
+import { STAT_KEYS } from '../rpg/progress';
 import type { Victory } from '../rpg/state';
 import { uiText } from '../text/locale';
 import { MenuInput, type MenuKey } from '../ui/keys';
@@ -219,6 +220,8 @@ export class TurnBattleScene extends Phaser.Scene {
   protected cardFace(_c: Combatant, _x: number, _y: number): Phaser.GameObjects.Sprite | Phaser.GameObjects.Image | null { return null; }
   /** Retrato en el orden de turnos, centrado en (x, y), de `size` píxeles. */
   protected turnIcon(_c: Combatant, _x: number, _y: number, _size: number): Phaser.GameObjects.GameObject | null { return null; }
+  /** Cara de un integrante (también de la reserva) en la tabla de quienes suben de nivel, centrada en (x, y). */
+  protected memberIcon(_id: string, _x: number, _y: number, _size: number): Phaser.GameObjects.GameObject | null { return null; }
   /** Textura y cuadro de un ícono (comandos, elementos, habilidades); null: sin ícono. */
   protected iconFrame(_name: string): { key: string; frame: string | number } | null { return null; }
   /** Nivel que se muestra (por si el juego lleva otra escala). */
@@ -1500,28 +1503,74 @@ export class TurnBattleScene extends Phaser.Scene {
       v.idle?.remove();
       this.tweens.add({ targets: v.sprite, y: v.y - 22, duration: 180, yoyo: true, repeat: 2, ease: 'Quad.easeOut', delay: Math.random() * 120 });
     }
-    const title = this.text(this.W / 2, 150, t.victory, 64, '#ffd25e', true).setOrigin(0.5).setStroke('#2a1600', 10).setDepth(60).setScale(0.3);
+    const ups = r.levelUps.length > 0;
+    const title = this.text(this.W / 2, ups ? 76 : 150, t.victory, 64, '#ffd25e', true).setOrigin(0.5).setStroke('#2a1600', 10).setDepth(60).setScale(0.3);
     this.tweens.add({ targets: title, scale: 1, duration: 360, ease: 'Back.easeOut' });
     await this.wait(700);
-    // Recompensas: experiencia y oro, botín y quién sube de nivel.
+    if (ups) { await this.levelUpScreen(r); title.destroy(); return; }
+    // Recompensas: experiencia, oro y botín.
     const lines: [string, string, number][] = [[t.exp(r.exp), '#ffffff', 22], [t.gold(r.gold), '#ffd25e', 22]];
     for (const d of r.drops) lines.push([t.obtain(this.battle.catalog.item(d).name), '#8fd8ff', 20]);
-    for (const l of r.levelUps) {
-      lines.push([t.levelUp(this.memberName(l.id), l.level), '#7bf09a', 20]);
-      for (const sk of l.learned) lines.push([t.learns(this.battle.catalog.skills[sk]?.name ?? sk), '#b8f5c8', 18]);
-    }
     for (let start = 0; start < lines.length; start += 8) {
       const page = lines.slice(start, start + 8), w = 520, h = page.length * 32 + 56;
       const box = this.add.container((this.W - w) / 2, 210).setDepth(60);
       box.add(this.add.graphics().fillStyle(col.panel, 0.95).fillRoundedRect(0, 0, w, h, 16).lineStyle(2, col.accent, 1).strokeRoundedRect(1, 1, w - 2, h - 2, 16));
       page.forEach(([s, c, size], i) => box.add(this.text(28, 22 + i * 32, s, size, c, true)));
       box.add(keyLine(this, '{ok} ▸', w - 20, h - 26, { font: this.battleConfig.font, size: 14, color: '#9fb0d0', align: 'right' }));
-      if (r.levelUps.length && start === 0) this.sfx('level');
       box.setAlpha(0); this.tweens.add({ targets: box, alpha: 1, duration: 200 });
       await this.okKey();
       box.destroy();
     }
     title.destroy();
+  }
+
+  /**
+   * Recompensas cuando alguien sube de nivel, todo en una pantalla: arriba experiencia, oro y botín; debajo, una fila por
+   * integrante con su nivel, cada estadística y cuánto subió, y lo que aprendió. Si no caben todos, sigue en otra.
+   */
+  private async levelUpScreen(r: Victory) {
+    const t = uiText.battle, col = this.battleConfig.colors, accent = `#${col.accent.toString(16).padStart(6, '0')}`;
+    const w = Math.min(1080, this.W - 40), x0 = (this.W - w) / 2, y0 = 128, rowH = 34;
+    const drops = r.drops.map(d => this.battle.catalog.item(d).name);
+    const head = drops.length ? 116 : 88;
+    const rows = Math.max(1, Math.floor((this.H - y0 - head - 44) / rowH));
+    // Columnas: cara y nombre, nivel, siete estadísticas y lo aprendido, a lo ancho de la caja.
+    const cName = 52, cLevel = Math.round(w * 0.16), cStats = Math.round(w * 0.27), sw = Math.round(w * 0.071), cLearn = cStats + sw * 7 + 8;
+    const label = (k: StatKey) => (k === 'hp' ? t.life : k === 'mp' ? t.magic : t.statShort[k] ?? k);
+    /** Achica un texto de una línea para que no se salga de su columna. */
+    const fit = (l: Phaser.GameObjects.Text, max: number) => (l.width > max ? l.setScale(max / l.width) : l);
+    this.sfx('level');
+    for (let start = 0; start < r.levelUps.length; start += rows) {
+      const page = r.levelUps.slice(start, start + rows), h = head + page.length * rowH + 40;
+      const box = this.add.container(x0, y0).setDepth(60);
+      box.add(this.add.graphics().fillStyle(col.panel, 0.99).fillRoundedRect(0, 0, w, h, 16).lineStyle(2, col.accent, 1).strokeRoundedRect(1, 1, w - 2, h - 2, 16));
+      const exp = this.text(24, 16, t.exp(r.exp), 20, '#ffffff', true);
+      box.add([exp, this.text(24 + exp.width + 36, 16, t.gold(r.gold), 20, '#ffd25e', true)]);
+      if (drops.length) box.add(fit(this.text(24, 44, t.obtain(drops.join(', ')), 18, '#8fd8ff', true), w - 48));
+      const hy = head - 28;
+      box.add(this.text(24, hy, t.levelUps(r.levelUps.length), 15, accent, true));
+      STAT_KEYS.forEach((k, i) => box.add(this.text(cStats + sw * i, hy + 2, label(k), 13, '#9fb0d0', true)));
+      box.add(this.add.graphics().fillStyle(col.line, 1).fillRect(20, head - 5, w - 40, 1));
+      page.forEach((l, i) => {
+        const active = this.battle.party.some(c => c.id === l.id), row = this.add.container(0, head + i * rowH);
+        const face = this.memberIcon(l.id, 34, rowH / 2, rowH - 4);
+        if (face) row.add(face);
+        row.add(fit(this.text(cName, 6, this.memberName(l.id), 18, active ? '#ffffff' : '#a8b4cc', true), cLevel - cName - 8));
+        row.add(fit(this.text(cLevel, 8, t.levelRange(l.from ?? l.level - 1, l.level), 15, '#7bf09a', true), cStats - cLevel - 8));
+        if (l.stats) STAT_KEYS.forEach((k, n) => {
+          const gain = l.gains?.[k] ?? 0, v = this.text(cStats + sw * n, 7, String(l.stats![k]), 16, gain ? '#ffffff' : '#7d89a6');
+          row.add(v);
+          if (gain) row.add(this.text(v.x + v.width + 4, 9, `${gain > 0 ? '+' : ''}${gain}`, 14, gain > 0 ? '#7bf09a' : '#ff9a5a', true));
+        });
+        if (l.learned.length) row.add(fit(this.text(cLearn, 8, t.learned(l.learned.map(s => this.battle.catalog.skills[s]?.name ?? s)), 15, '#ffd25e', true), w - cLearn - 16));
+        box.add(row.setAlpha(0));
+        this.tweens.add({ targets: row, alpha: 1, duration: 160, delay: 80 + i * 45 });
+      });
+      box.add(keyLine(this, '{ok} ▸', w - 20, h - 26, { font: this.battleConfig.font, size: 14, color: '#9fb0d0', align: 'right' }));
+      box.setAlpha(0); this.tweens.add({ targets: box, alpha: 1, duration: 200 });
+      await this.okKey();
+      box.destroy();
+    }
   }
 
   /** Para las herramientas de capturas: termina el combate al instante. */

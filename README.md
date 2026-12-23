@@ -330,7 +330,7 @@ npm run example:check   # plays it in headless Chromium at several resolutions a
 | `input/actions` | Actions with their keys and a press queue. | yes |
 | `ui/kit`, `ui/keys`, `ui/theme` | Dialogue, lists, choices, confirmations and toasts; menu keys; theme. | yes |
 | `ui/card`, `ui/zone` | Centered card (tutorials) and the zone name on entry. | yes |
-| `ui/menus/*` | Complete menus: `items`, `equip`, `formation`, `shop`, `slots`, `options`, `name`, `bestiary`, `travel`, `credits`, `title`, `debug`. | yes |
+| `ui/menus/*` | Complete menus: `items`, `equip`, `formation`, `member`, `shop`, `slots`, `options`, `name`, `bestiary`, `travel`, `credits`, `title`, `debug`. | yes |
 | `ui/battle` | Menu-driven battle UI on `UiKit` (`menuBattleIO`) and the narration of what happens (`describeEvent`). | yes |
 | `render/richtext`, `render/glyphs` | Colored text and drawn buttons. | yes |
 | `render/graphics`, `render/arcs`, `render/textmetrics` | Phaser patches: arcs (`arcsAsPoints`), text height and shadow, whole pixels with zoom, `image-rendering`. | yes |

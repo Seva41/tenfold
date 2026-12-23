@@ -12,7 +12,7 @@
 | [Title, splash and surroundings](title-splash-ambient.md) | The title scene and menu, the splash screen, weather, water and particles on the map. |
 | [Drawn cinematics](cinematics.md) | Scenes drawn pixel by pixel: drawing tools, the clock with its cues, and a scene that plays in another map. |
 | [Interface](ui.md) | `UiKit`: dialogue, lists, choices, toasts, cards and the zone name. |
-| [Menus](menus.md) | Items, equipment, formation, shop, slots, options, naming, bestiary, travel map, credits and title. |
+| [Menus](menus.md) | Items, equipment, formation, member sheet, shop, slots, options, naming, bestiary, travel map, credits and title. |
 | [Debug menu](debug.md) | A debug menu with ready-made entries, and helpers to build yours. |
 | [Text and buttons](text.md) | Text codes, colors and drawn buttons. |
 | [Localization](localization.md) | The engine's texts in Spanish or English, and how to change some. |

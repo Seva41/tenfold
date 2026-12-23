@@ -3,11 +3,11 @@
 // puesto) y lo que se hace con él: armar el equipo para un combate, guardar cómo terminó, repartir la experiencia,
 // curar, equipar. Un juego extiende una de las dos con lo suyo. Sin Phaser.
 import type { Battle, Combatant } from '../battle/battle';
-import type { ActorDef, ItemDef, Stats } from '../battle/types';
+import type { ActorDef, ItemDef, Stats, StatKey } from '../battle/types';
 import type { Cond } from '../events/dsl';
 import { checkCond, type EventState } from '../events/interp';
 import { count, finite, int, isPrimitive, isRecord, own, record, safeKey } from '../save/sanitize';
-import type { ActorProgress, EquipSlot, Progression } from './progress';
+import { STAT_KEYS, type ActorProgress, type EquipSlot, type Progression } from './progress';
 
 /** Lo que `PartyState` guarda. */
 export interface PartySave {
@@ -87,7 +87,15 @@ export class PartyState implements EventState {
   }
 }
 
-export interface LevelUp { id: string; level: number; learned: string[] }
+export interface LevelUp {
+  id: string;
+  level: number;
+  learned: string[];
+  /** Nivel de antes, estadísticas con que quedó y cuánto subió cada una (solo las que cambiaron). */
+  from?: number;
+  stats?: Stats;
+  gains?: Partial<Record<StatKey, number>>;
+}
 export interface Victory { exp: number; gold: number; drops: string[]; levelUps: LevelUp[] }
 
 export abstract class RpgState<S extends string = EquipSlot> extends PartyState {
@@ -173,14 +181,22 @@ export abstract class RpgState<S extends string = EquipSlot> extends PartyState 
     const enemyLevel = Math.round(foes.reduce((a, e) => a + e.level, 0) / Math.max(1, foes.length));
     const levelUps: LevelUp[] = [];
     for (const id of [...this.party, ...this.reserve]) {
-      const st = this.actor(id);
+      const st = this.actor(id), from = st.level, before = this.stats(id);
       const r = this.progression.gainExp(this.defOf(id), st, Math.round(exp * (opts.expScale?.(st.level, enemyLevel) ?? 1)));
-      if (r.levels) levelUps.push({ id, level: st.level, learned: r.learned });
+      if (!r.levels) continue;
+      const stats = this.stats(id), gains: LevelUp['gains'] = {};
+      for (const k of STAT_KEYS) if (stats[k] !== before[k]) gains[k] = stats[k] - before[k];
+      levelUps.push({ id, level: st.level, learned: r.learned, from, stats, gains });
     }
     this.addGold(gold);
     for (const d of drops) this.addItem(d, 1);
     return { exp, gold, drops, levelUps };
   }
+
+  /** La aprendió al subir de nivel y el jugador todavía no la ve en su ficha. */
+  isFresh(id: string, skill: string): boolean { return !!own(this.actors, id)?.fresh?.includes(skill); }
+  /** Da por vistas las habilidades nuevas de un integrante. */
+  seeSkills(id: string) { const st = own(this.actors, id); if (st) delete st.fresh; }
 
   /** El integrante puede ponerse ese objeto en ese espacio (`ItemDef.kind` igual al espacio y, si hay `users`, está ahí). */
   canEquip(actorId: string, slot: S, itemId: string): boolean {
@@ -199,7 +215,7 @@ export abstract class RpgState<S extends string = EquipSlot> extends PartyState 
    * Lee el progreso de los integrantes de una partida guardada (lo que se guardó de `actors`), revisando cada valor:
    * solo integrantes que existen (`actorDef`); nivel entero entre 1 y `maxLevel`; experiencia finita, cero o más (cero
    * en el nivel máximo); en cada espacio de equipo, un objeto que ese integrante puede ponerse; vida y magia enteras
-   * entre 0 y el máximo con ese equipo (llenas si faltan). Lo demás se descarta, incluidas claves como `__proto__`. Un
+   * entre 0 y el máximo con ese equipo (llenas si faltan); habilidades nuevas (`fresh`) solo si las sabe. Lo demás se descarta, incluidas claves como `__proto__`. Un
    * juego que guarda más cosas por integrante las lee aparte. No lanza errores.
    */
   readActors(d: unknown) {
@@ -218,6 +234,8 @@ export abstract class RpgState<S extends string = EquipSlot> extends PartyState 
       const max = p.statsOf(def, st);
       st.hp = int(v.hp, 0, Math.max(0, max.hp), max.hp);
       st.mp = int(v.mp, 0, Math.max(0, max.mp), max.mp);
+      const known = Array.isArray(v.fresh) ? p.knownSkills(def, level).filter(s => (v.fresh as unknown[]).includes(s)) : [];
+      if (known.length) (st as { fresh?: string[] }).fresh = known;
       out[id] = st;
     }
     this.actors = out;

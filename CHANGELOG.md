@@ -2,6 +2,25 @@
 
 Tenfold is at 0.x: minor versions may include breaking changes. Each version has its tag `v<version>`.
 
+## 0.15.0
+
+**New**
+
+- `ui/menus/member`: `memberSheet`, **a member's sheet**: HP, MP, experience, stats, what they wear and their skills with
+  cost, tags and description. Left and right go through the party.
+- `ui/menus/formation`: with `sheet` in the store, picking a card asks whether to swap it or view the sheet (the hero,
+  who doesn't move, goes straight to the sheet). `fresh` marks who has new skills. Without them, nothing changes.
+- `scenes/battle`: **the victory screen shows which stats went up**. When someone levels up, one screen has it all: a row
+  per member with the level, each stat and its gain, and what they learned. `memberIcon` is the hook for their faces.
+- `rpg/state`: `LevelUp` has `from`, `stats` and `gains`. Skills learned by levelling up stay as new in the save
+  (`fresh`) until the player sees them: `isFresh(id, skill)` and `seeSkills(id)`.
+
+**Changed**
+
+- `uiText.battle` no longer has `levelUp` and `learns`: the level-up table uses `levelUps`, `levelRange` and `learned`.
+
+Battles don't change: seeded ones give the same results as in 0.14.0.
+
 ## 0.14.0
 
 **New**

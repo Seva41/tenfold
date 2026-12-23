@@ -1,11 +1,13 @@
 // Formación: arriba las tarjetas del equipo activo (los que pelean) y abajo las de la reserva, con cara, nivel, lo que
 // llevan puesto, Vida y Magia. Se elige una tarjeta con {ok} y después otra para cambiarlas de lugar: entre activo y
 // reserva entra uno y sale el otro; dentro de una misma fila cambia el orden. Los cambios se hacen sobre las listas
-// reales de la partida (`party` y `reserve`), también si alguien está escondido (`hidden`).
+// reales de la partida (`party` y `reserve`), también si alguien está escondido (`hidden`). Con `sheet`, al elegir una
+// tarjeta se pregunta si cambiar de lugar o ver la ficha (ui/menus/member).
 import type Phaser from 'phaser';
 import { uiText } from '../../text/locale';
 import type { UiKit } from '../kit';
 import { hex } from './common';
+import { tagLabel } from './member';
 
 export interface FormationStore {
   /** Las listas de la partida (se cambian aquí mismo). */
@@ -28,6 +30,10 @@ export interface FormationStore {
   worn?(id: string): (string | null | undefined)[];
   /** Estadísticas en una línea, abajo (para la tarjeta resaltada). */
   statsLine?(id: string): string;
+  /** Abre la ficha de un integrante (`memberSheet`). Sin esto, elegir una tarjeta la toma de una vez para cambiarla. */
+  sheet?(id: string): Promise<unknown>;
+  /** Tiene habilidades nuevas sin ver: su tarjeta lleva la etiqueta. */
+  fresh?(id: string): boolean;
   /** Cara en un cuadro de `size` con la esquina en (x, y). */
   face?(id: string, x: number, y: number, size: number): Phaser.GameObjects.GameObject | null;
   icon?(id: string, x: number, y: number, scale: number): Phaser.GameObjects.GameObject | null;
@@ -68,7 +74,11 @@ export function formationSwap(party: string[], reserve: string[], a: { z: 'a' | 
 
 export async function formationMenu(kit: UiKit, store: FormationStore) {
   const { theme } = kit, c = theme.colors, f = theme.fill, scene = kit.scene, t = uiText.formation;
-  if (store.party.length + store.reserve.length < 2) { await kit.toast(t.alone); return; }
+  if (store.party.length + store.reserve.length < 2) {
+    // Sin nadie con quien cambiar, lo único que hay para ver es la ficha.
+    if (store.sheet && store.party.length) await store.sheet(store.party[0]); else await kit.toast(t.alone);
+    return;
+  }
   const W = kit.width, H = kit.height, accent = hex(c.accent);
   const PW = W - 80, PH = H - 80, AX = 30, AY = 44, AH = 196, AG = 12, RY = 300, RW = 160, RH = 128, RG = 12;
   // Las tarjetas del equipo activo se angostan si no caben todas (hasta 245 de ancho).
@@ -124,6 +134,7 @@ export async function formationMenu(kit: UiKit, store: FormationStore) {
     });
     // En la línea del nivel, no en la del nombre (con un nombre largo se pisaban).
     if (store.fixed?.(id)) box.add(kit.label(t.always, c.faint, 12).setPosition(w - 10, big ? 48 : 16).setOrigin(1, 0));
+    if (store.fresh?.(id)) tagLabel(kit, box, uiText.member.fresh, c.good, w - 10, -9, true);
     if (isPicked) box.add(kit.label(t.pickedTag, c.info, 13).setPosition(w - 10, h - 20).setOrigin(1, 0));
     dyn.add(box);
   };
@@ -138,7 +149,7 @@ export async function formationMenu(kit: UiKit, store: FormationStore) {
       else dyn.add(kit.label(t.noReserve, c.dim, 18).setPosition(AX, RY + 10));
       const id = idAt(cur);
       if (id && store.statsLine) dyn.add(kit.label(`${store.name(id)}:     ${store.statsLine(id)}`, c.soft, 17).setPosition(AX, RY + RH + 22));
-      dyn.add(kit.keyLabel(picked ? t.hintPicked(store.name(idAt(picked))) : t.hint, c.hint, 16, PW - 24, PH - 30, 'right'));
+      dyn.add(kit.keyLabel(picked ? t.hintPicked(store.name(idAt(picked)))  : store.sheet ? t.hintSheet : t.hint, c.hint, 16, PW - 24, PH - 30, 'right'));
 
       const key = await kit.key();
       if (key === 'cancel') { kit.sound('cancel'); if (picked) { picked = null; continue; } return; }
@@ -152,6 +163,19 @@ export async function formationMenu(kit: UiKit, store: FormationStore) {
         cur = { z, i: nearestCard(posX(cur), count(z), i => posX({ z, i })) }; kit.sound('cursor');
       } else if (key === 'ok') {
         const a = idAt(cur);
+        if (a && !picked && store.sheet) {
+          // Quien no se mueve va directo a su ficha.
+          let what = 1;
+          if (store.fixed?.(a)) kit.sound('ok');
+          else what = await kit.list([...t.actions], { x: (W - 300) / 2, bottom: H / 2 + 70, width: 300, cancel: 2 });
+          if (what === 1) {
+            root.setVisible(false); dyn.setVisible(false);
+            await store.sheet(a);
+            root.setVisible(true); dyn.setVisible(true);
+          }
+          if (what !== 0) continue;
+          picked = cur; continue;
+        }
         if (a && store.fixed?.(a)) { kit.sound('error'); await kit.toast(t.fixed); continue; }
         if (!picked) {
           if (!a) { kit.sound('error'); continue; }

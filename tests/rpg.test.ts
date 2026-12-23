@@ -124,6 +124,43 @@ describe('estado de partida', () => {
   });
 });
 
+describe('subir de nivel', () => {
+  const ganar = (s: Partida) => {
+    const foe = makeEnemy('slime', 3, 0, '', 0, { catalog: CATALOG });
+    foe.hp = 0;
+    return s.applyVictory(new Battle({ party: s.combatants(id => id), enemies: [foe], rng: seeded(2), catalog: CATALOG }), { expScale: () => 50 });
+  };
+
+  it('la victoria dice de qué nivel viene cada uno y cuánto subió cada estadística', () => {
+    const s = new Partida();
+    s.join('ana');
+    const before = s.stats('ana'), from = s.actor('ana').level;
+    const [up] = ganar(s).levelUps;
+    expect(up).toMatchObject({ id: 'ana', from, level: s.actor('ana').level, stats: s.stats('ana') });
+    expect(up.level).toBeGreaterThan(from);
+    expect(up.gains!.hp).toBe(s.stats('ana').hp - before.hp);
+    expect(Object.values(up.gains!)).not.toContain(0);
+  });
+
+  it('lo aprendido queda como nuevo hasta que se ve, también al guardar y cargar', () => {
+    const s = new Partida();
+    s.join('ana');
+    const learned = Object.values(ganar(s).levelUps).flatMap(l => l.learned);
+    expect(learned.length).toBeGreaterThan(0);
+    expect(s.isFresh('ana', learned[0])).toBe(true);
+    const copy = new Partida();
+    copy.readParty({ party: ['ana'] });
+    copy.readActors(JSON.parse(JSON.stringify(s.actors)));
+    expect(copy.actors).toEqual(s.actors);
+    copy.seeSkills('ana');
+    expect(copy.isFresh('ana', learned[0])).toBe(false);
+    expect('fresh' in copy.actor('ana')).toBe(false);
+    // Algo que no sabe, o que no es una lista, no entra.
+    copy.readActors({ ana: { level: 1, exp: 0, fresh: ['inventada', 3] } });
+    expect('fresh' in copy.actor('ana')).toBe(false);
+  });
+});
+
 describe('progreso guardado de los integrantes', () => {
   const leer = (actors: unknown, party = ['ana']) => {
     const s = new Partida();

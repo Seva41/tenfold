@@ -88,6 +88,20 @@ export interface UiText {
     hint: string;
     hintPicked(name: string): string;
     fixed: string;
+    /** Al elegir una tarjeta, si el juego tiene ficha: cambiar de lugar, ver la ficha, volver. */
+    actions: [swap: string, sheet: string, back: string];
+    hintSheet: string;
+  };
+  member: {
+    skills: string;
+    noSkills: string;
+    /** Etiqueta de una habilidad aprendida hace poco. */
+    fresh: string;
+    exp: string;
+    toNext(n: number): string;
+    nothing: string;
+    hint: string;
+    hintAlone: string;
   };
   bestiary: {
     title: string;
@@ -231,8 +245,10 @@ export interface BattleUiText {
   exp(n: number): string;
   gold(n: number): string;
   obtain(item: string): string;
-  levelUp(name: string, level: number): string;
-  learns(skill: string): string;
+  /** Tabla de quienes subieron: título, nivel de antes y de ahora, y habilidades aprendidas. */
+  levelUps(n: number): string;
+  levelRange(from: number, to: number): string;
+  learned(skills: string[]): string;
   defeat(alone: boolean): string;
   /** Pantalla de estado. */
   statusTitle: string;
@@ -318,6 +334,14 @@ export const ES: UiText = {
     hint: '{dirs} moverse    {ok}: elegir para cambiar    {cancel}: volver',
     hintPicked: name => `Elige con quién cambiar a ${name}    {cancel}: soltar`,
     fixed: 'Tú siempre vas en el equipo',
+    actions: ['Cambiar de lugar', 'Ver ficha', 'Volver'],
+    hintSheet: '{dirs} moverse    {ok}: cambiar o ver ficha    {cancel}: volver',
+  },
+  member: {
+    skills: 'Habilidades', noSkills: 'Aún no conoce habilidades.', fresh: 'NUEVA',
+    exp: 'Exp.', toNext: n => `faltan ${n}`, nothing: 'Nada',
+    hint: '{lr} integrante    {ud} habilidad    {cancel}: volver',
+    hintAlone: '{ud} habilidad    {cancel}: volver',
   },
   bestiary: {
     title: 'Compendio de enemigos',
@@ -390,7 +414,7 @@ export const ES: UiText = {
     arrive: names => `¡Llegan ${names.join(' y ')}!`, breakBanner: '¡RUPTURA!',
     encounter: (names, count) => (names.length !== 1 ? `¡${names.join(' y ')}!` : `¡${names[0]}${count > 1 ? ` x${count}` : ''}!`),
     victory: '¡VICTORIA!', exp: n => `+${n} de experiencia`, gold: n => `+${n} de Oro`, obtain: item => `Obtienes ${item}`,
-    levelUp: (name, level) => `${name} sube a nivel ${level}`, learns: skill => `   aprende ${skill}`,
+    levelUps: n => (n === 1 ? '¡SUBE DE NIVEL!' : '¡SUBEN DE NIVEL!'), levelRange: (a, b) => `Nv ${a} → ${b}`, learned: skills => `★ ${skills.join(', ')}`,
     defeat: alone => (alone ? 'Has caído...' : 'El equipo ha caído...'),
     statusTitle: 'ESTADO DEL COMBATE', statusHint: round => `{ud} elegir  ·  {cancel} volver  ·  Ronda ${round}`,
     enemies: 'ENEMIGOS', out: r => `Fuera de combate. Se levanta solo al empezar la ronda ${r}.`, outNow: 'Fuera de combate.',
@@ -459,6 +483,14 @@ export const EN: UiText = {
     hint: '{dirs} move    {ok}: pick to swap    {cancel}: back',
     hintPicked: name => `Pick who swaps with ${name}    {cancel}: drop`,
     fixed: 'You always stay in the party',
+    actions: ['Swap', 'View sheet', 'Back'],
+    hintSheet: '{dirs} move    {ok}: swap or view sheet    {cancel}: back',
+  },
+  member: {
+    skills: 'Skills', noSkills: 'Knows no skills yet.', fresh: 'NEW',
+    exp: 'Exp', toNext: n => `${n} to go`, nothing: 'Nothing',
+    hint: '{lr} member    {ud} skill    {cancel}: back',
+    hintAlone: '{ud} skill    {cancel}: back',
   },
   bestiary: {
     title: 'Bestiary',
@@ -531,7 +563,7 @@ export const EN: UiText = {
     arrive: names => `${names.join(' and ')} arrive!`, breakBanner: 'BREAK!',
     encounter: (names, count) => (names.length !== 1 ? `${names.join(' and ')}!` : `${names[0]}${count > 1 ? ` x${count}` : ''}!`),
     victory: 'VICTORY!', exp: n => `+${n} experience`, gold: n => `+${n} Gold`, obtain: item => `You get ${item}`,
-    levelUp: (name, level) => `${name} reaches level ${level}`, learns: skill => `   learns ${skill}`,
+    levelUps: () => 'LEVEL UP!', levelRange: (a, b) => `Lv ${a} → ${b}`, learned: skills => `★ ${skills.join(', ')}`,
     defeat: alone => (alone ? 'You have fallen...' : 'The party has fallen...'),
     statusTitle: 'BATTLE STATUS', statusHint: round => `{ud} choose  ·  {cancel} back  ·  Round ${round}`,
     enemies: 'ENEMIES', out: r => `Knocked out. Gets back up at the start of round ${r}.`, outNow: 'Knocked out.',

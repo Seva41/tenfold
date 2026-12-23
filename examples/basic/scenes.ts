@@ -24,6 +24,7 @@ import { loadMenu } from '../../src/ui/menus/slots';
 import { arrivalOf } from '../../src/dev/debug';
 import { bestiaryView } from '../../src/ui/menus/bestiary';
 import { formationMenu } from '../../src/ui/menus/formation';
+import { memberSheet } from '../../src/ui/menus/member';
 import { inventoryMenu } from '../../src/ui/menus/items';
 import { ZoneBanner } from '../../src/ui/zone';
 import engineLogo from '../../src/brand/logo-256.png';
@@ -191,8 +192,33 @@ export class Ui extends UiScene {
     });
   }
 
+  private readonly face = (id: string, x: number, y: number, size: number) =>
+    this.add.sprite(x + size / 2, y + size / 2, 'chars', CH[id as 'ana' | 'leo'] * 12 + 1).setScale(Math.floor(size / 16) || 1);
+
+  /** Ficha de un integrante: estadísticas, equipo y habilidades. */
+  private sheet(at: string) {
+    const LABEL = { atk: 'Attack', def: 'Defense', mag: 'Magic', res: 'Resistance', agi: 'Speed' } as const;
+    return memberSheet(this.kit, {
+      members: [...save.party, ...save.reserve],
+      name: id => ACTORS[id].name,
+      level: id => save.actor(id).level,
+      subtitle: id => ACTORS[id].role ?? '',
+      life: id => [save.actor(id).hp, save.stats(id).hp],
+      magic: id => [save.actor(id).mp, save.stats(id).mp],
+      exp: id => { const st = save.actor(id); return st.level >= save.progression.maxLevel ? null : [st.exp, save.progression.expToNext(st.level)]; },
+      stats: id => (Object.keys(LABEL) as (keyof typeof LABEL)[]).map(k => ({ label: LABEL[k], value: save.stats(id)[k] })),
+      worn: id => [{ slot: 'Weapon', item: save.actor(id).weapon ?? null }],
+      itemName: id => ITEMS[id].name,
+      skills: id => save.progression.knownSkills(ACTORS[id], save.actor(id).level).filter(s => s !== 'attack')
+        .map(s => ({ name: CATALOG.skills[s].name, desc: CATALOG.skills[s].desc, cost: `${CATALOG.skills[s].mp} MP`, fresh: save.isFresh(id, s) })),
+      seen: id => save.seeSkills(id),
+      face: this.face,
+    }, at);
+  }
+
   private formation() {
     return formationMenu(this.kit, {
+      sheet: id => this.sheet(id),
       party: save.party, reserve: save.reserve, maxActive: save.maxActive,
       fixed: id => id === 'ana',
       name: id => ACTORS[id].name,
@@ -200,7 +226,7 @@ export class Ui extends UiScene {
       role: id => ACTORS[id].role ?? '',
       life: id => [save.actor(id).hp, save.stats(id).hp],
       magic: id => [save.actor(id).mp, save.stats(id).mp],
-      face: (id, x, y, size) => this.add.sprite(x + size / 2, y + size / 2, 'chars', CH[id as 'ana' | 'leo'] * 12 + 1).setScale(Math.floor(size / 16) || 1),
+      face: this.face,
     });
   }
 

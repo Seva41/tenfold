@@ -10,7 +10,8 @@ shows:
 - the command bar with icons, and the skill and item lists with tags (weak, break, element);
 - the target card and the status screen (allies and enemies, without spending the turn);
 - boss introductions, charged attacks, breaks, reinforcements and phase changes;
-- the victory screen with experience, gold, loot and levels.
+- the victory screen with experience, gold and loot; if someone levels up, also a row per member with each stat, how
+  much it went up and what they learned.
 
 ```ts
 import { TurnBattleScene, DEFAULT_BATTLE_CONFIG, scaleConfig, type BattleSceneData } from 'tenfold-engine/scenes/battle';
@@ -64,6 +65,7 @@ Each hook is a protected method with a default behavior. Override only the ones 
 | `foeArt(c)` | Texture, frame, animation and size of an enemy (`FoeArt`). Without art, a rectangle. |
 | `heroArt(c)`, `heroShadow(c, x, y)` | A member's sprite and its shadow. |
 | `cardFace(c, x, y)`, `turnIcon(c, x, y, side)` | A member's face on their card, and each combatant's icon in the turn order. |
+| `memberIcon(id, x, y, size)` | A member's face (also from the reserve) in the level-up table. |
 | `iconFrame(name)`, `skillIcon(skill)` | Icons for commands, elements and status effects. |
 | `shownLevel(c)` | The level shown (in case your game uses another scale). |
 | `elementName(el)`, `elementColor(el)` | Name and color of an element. |

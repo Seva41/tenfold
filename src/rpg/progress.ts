@@ -7,7 +7,11 @@ export type EquipSlot = 'weapon' | 'armor' | 'accessory';
 export const EQUIP_SLOTS: readonly EquipSlot[] = ['weapon', 'armor', 'accessory'];
 
 /** Progreso guardado de un integrante: nivel, experiencia hacia el siguiente, vida y magia actuales y lo que lleva puesto. */
-export type ActorProgress<S extends string = EquipSlot> = { level: number; exp: number; hp: number; mp: number } & { [K in S]?: string };
+export type ActorProgress<S extends string = EquipSlot> = {
+  level: number; exp: number; hp: number; mp: number;
+  /** Habilidades aprendidas al subir de nivel que el jugador todavía no ve (`RpgState.seeSkills` las da por vistas). */
+  fresh?: string[];
+} & { [K in S]?: string };
 
 export const STAT_KEYS: readonly StatKey[] = ['hp', 'mp', 'atk', 'def', 'mag', 'res', 'agi'];
 
@@ -87,6 +91,7 @@ export function createProgression<S extends string = EquipSlot>(cfg: Progression
         learned.push(...def.learn.filter(([lv]) => learnLevel(lv) === st.level).map(([, s]) => s));
       }
       if (st.level >= cfg.maxLevel) st.exp = 0;
+      if (learned.length) (st as { fresh?: string[] }).fresh = [...new Set([...(st.fresh ?? []), ...learned])];
       return { levels, learned };
     },
     knownSkills: (def, level) => def.learn.filter(([lv]) => learnLevel(lv) <= level).map(([, s]) => s),

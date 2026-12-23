@@ -48,6 +48,11 @@ const battle = new Battle({ party: save.combatants(id => actors[id].name), enemi
 if (await runBattle(battle, io) === 'win') save.applyVictory(battle); // HP, experience, gold and loot
 ```
 
+When someone levels up, `applyVictory` returns it in `levelUps`: the level before and after (`from`, `level`), the new
+stats (`stats`), what each one gained (`gains`) and the skills learned. Those skills stay marked as new in the save
+until you show them: `isFresh(id, skill)` tells whether one is, and `seeSkills(id)` clears the member's marks. The
+[member's sheet](menus.md) uses both.
+
 ## Save slots
 
 `createSaveSlots({ prefix, slots, autoSlot? })` (`tenfold-engine/save/slots`) stores each slot in `localStorage` (or the

@@ -67,7 +67,8 @@ check(await cutaway() === null && after.map === before.map && after.x === before
 // Menú: objetos, formación y guardar.
 await key('Escape', 1, 400); await shot('menu');
 await key('Enter', 1, 500); await shot('items'); await key('Escape', 1, 400);
-await key('ArrowDown', 1, 200); await key('Enter', 1, 500); await shot('formation'); await key('Escape', 1, 400);
+await key('ArrowDown', 1, 200); await key('Enter', 1, 500); await shot('formation');
+await key('ArrowLeft', 1, 200); await key('Enter', 1, 400); await shot('member'); await key('Escape', 1, 300); await key('Escape', 1, 400);
 await key('ArrowDown', 3, 200); await key('Enter', 1, 1500);
 await key('Escape', 1, 400);
 check(await page.evaluate(() => !!localStorage.getItem('tenfold-example.1')), 'the menu saves the game');
