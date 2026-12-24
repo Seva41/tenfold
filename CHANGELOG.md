@@ -2,7 +2,7 @@
 
 Tenfold is at 0.x: minor versions may include breaking changes. Each version has its tag `v<version>`.
 
-## Unreleased
+## 0.16.0
 
 **New**
 
@@ -16,9 +16,10 @@ Tenfold is at 0.x: minor versions may include breaking changes. Each version has
   used to last until the app quit; now it expires 20 seconds after the system announces the shutdown.
 - `desktop/main.cjs`: holding F11, Alt+Enter or Ctrl+Cmd+F toggles fullscreen once, not on every key repeat.
 - `scenes/map`: removed a line without effect from the `tint` effect.
-
 - `ui/menus/bestiary`: a row's text wider than its column now wraps. It used to drop to the next line, leaving the first
   one empty, and run past the edge of the panel.
+
+Battles don't change: seeded ones give the same results as in 0.15.0.
 
 ## 0.15.0
 
