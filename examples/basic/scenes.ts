@@ -68,11 +68,10 @@ async function fight(troop: string, canEscape: boolean, _canLose = true): Promis
   const enemies = ids.map((id, i) => makeEnemy(id, 1, i, ids.length > 1 ? ` ${'ABC'[i]}` : ''));
   const battle = new Battle({ party: save.combatants(id => ACTORS[id].name), enemies, rng: seeded(Math.floor(rng() * 1e9)), items: save.items, canEscape, known: save.bestiary });
   ui().zone.hide();
-  const r = await new Promise<BattleResult>(done => {
-    game().scene.run('battle', { battle, done, rewards: () => save.applyVictory(battle) } satisfies BattleSceneData);
+  const r = await new Promise<BattleResult>((done, fail) => {
+    game().scene.run('battle', { battle, done, fail, rewards: () => save.applyVictory(battle) } satisfies BattleSceneData);
     game().scene.bringToTop('ui');
-  });
-  game().scene.stop('battle');
+  }).finally(() => game().scene.stop('battle'));
   book.record(save, battle, save.map, r === 'win');
   for (const [id, n] of Object.entries(save.items)) if (n <= 0) delete save.items[id];
   if (r === 'lose') {

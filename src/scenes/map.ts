@@ -458,7 +458,6 @@ export abstract class GridMapScene<X extends CustomCmd = never, A extends string
         const color = light > dark ? Phaser.Display.Color.GetColor(Math.max(0, r), Math.max(0, g), Math.max(0, b)) : 0x000000;
         this.tintRect.setFillStyle(color, 1);
         this.tweens.add({ targets: this.tintRect, alpha: Math.min(0.75, Math.max(dark, light * 0.5)), duration: ms(cmd.frames) });
-        this.tintRect.setAlpha(this.tintRect.alpha);
         break;
       }
       case 'flash': cam.flash(ms(cmd.frames)); break;

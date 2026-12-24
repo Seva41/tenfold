@@ -92,6 +92,8 @@ const DEFAULT_TEXT = {
 
 /** Cuánto se espera a que la página responda a un pedido de cierre antes de cerrar igual. */
 const CLOSE_WAIT_MS = 2000;
+/** Cuánto dura el permiso de cerrar sin preguntar después de que el sistema avisa que se apaga. */
+const SESSION_END_MS = 20_000;
 
 /**
  * El menú de la app. En macOS, lo mínimo (sin él no hay Cmd+Q ni Cmd+H); en los demás, ninguno.
@@ -140,6 +142,11 @@ function createDesktopApp(cfg) {
   // cierra igual a los CLOSE_WAIT_MS; al apagar o cerrar la sesión del sistema no se pregunta.
   let allowClose = false, closeTimer = null;
   const forceQuit = () => { allowClose = true; app.quit(); };
+  // El sistema avisó que se apaga o que se cierra la sesión: por un rato no se pregunta. Vence solo porque un apagado se
+  // puede cancelar: antes quedaba para siempre y, al seguir jugando, cerrar la ventana perdía el avance sin preguntar.
+  let sessionEndUntil = 0;
+  const sessionEnding = () => { sessionEndUntil = Date.now() + SESSION_END_MS; };
+  const mayClose = () => allowClose || Date.now() < sessionEndUntil;
   const fromGame = e => !!mainWindow && !mainWindow.isDestroyed() && e.sender === mainWindow.webContents && !!e.senderFrame
     && !e.senderFrame.parent && e.senderFrame.url.startsWith(`${ORIGIN}/`);
 
@@ -183,7 +190,11 @@ function createDesktopApp(cfg) {
     win.webContents.on('before-input-event', (event, input) => {
       if (input.type !== 'keyDown') return;
       if (input.key === 'F12' && !app.isPackaged) { win.webContents.toggleDevTools(); event.preventDefault(); return; }
-      if (input.key === 'F11' || (input.key === 'Enter' && input.alt) || (input.meta && input.control && input.key.toLowerCase() === 'f')) { win.setFullScreen(!win.isFullScreen()); event.preventDefault(); }
+      if (input.key === 'F11' || (input.key === 'Enter' && input.alt) || (input.meta && input.control && input.key.toLowerCase() === 'f')) {
+        // Mantener la tecla la repite: solo cuenta la primera (si no, entraba y salía sin parar).
+        if (!input.isAutoRepeat) win.setFullScreen(!win.isFullScreen());
+        event.preventDefault();
+      }
     });
     const changed = () => { if (!win.isDestroyed()) win.webContents.send('fullscreen:changed', win.isFullScreen()); };
     win.on('enter-full-screen', changed);
@@ -191,15 +202,15 @@ function createDesktopApp(cfg) {
     // El zoom de una versión con el menú de fábrica queda guardado, y sin menú no habría cómo quitarlo.
     win.webContents.on('did-finish-load', () => win.webContents.setZoomLevel(0));
     win.on('close', e => {
-      if (allowClose || win.webContents.isCrashed()) return;
+      if (mayClose() || win.webContents.isCrashed()) return;
       e.preventDefault();
       win.webContents.send('app:close-request');
       closeTimer ??= setTimeout(forceQuit, CLOSE_WAIT_MS);
     });
-    win.on('query-session-end', () => { allowClose = true; });
-    win.on('session-end', () => { allowClose = true; });
+    win.on('query-session-end', sessionEnding);
+    win.on('session-end', sessionEnding);
     win.webContents.on('render-process-gone', async (_e, details) => {
-      if (allowClose || details.reason === 'clean-exit') return;
+      if (mayClose() || details.reason === 'clean-exit') return;
       clearTimeout(closeTimer); closeTimer = null;
       console.error('La página del juego se cayó:', details.reason, details.exitCode);
       const { response } = await dialog.showMessageBox(win, { type: 'error', buttons: [text.reopen, text.quit], defaultId: 0, cancelId: 1,
@@ -247,7 +258,7 @@ function createDesktopApp(cfg) {
     const menu = cfg.menu === undefined ? menuTemplate() : cfg.menu;
     Menu.setApplicationMenu(menu && Menu.buildFromTemplate(menu));
     // macOS y Linux: al apagar o cerrar la sesión no se pregunta (impediría apagar).
-    powerMonitor.on('shutdown', () => { allowClose = true; });
+    powerMonitor.on('shutdown', sessionEnding);
     cfg.beforeWindow?.();
     createWindow();
   });

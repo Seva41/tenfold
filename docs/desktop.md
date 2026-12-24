@@ -80,7 +80,8 @@ onCloseRequest(async () => {
 
 `confirmQuit` is a system dialog, useful in the middle of a battle or a scene. When the player is free on the map you
 can ask with your own menus and offer to save. If nobody registered, or the page doesn't answer within two seconds, the
-window closes anyway; shutting the system down never asks.
+window closes anyway. Shutting the system down doesn't ask either: for 20 seconds after the system announces it, the
+window closes right away. If the shutdown is cancelled, closing asks again after that.
 
 ## More hardening
 

@@ -113,6 +113,19 @@ await shot('title-continue');
 await key('Enter', 1, 500); await key('Enter', 1, 500); await key('Enter', 1, 1000);   // Continuar, ranura 1, Cargar
 check(await page.evaluate(() => !!(window as any).example.map() && (window as any).example.save().party.includes('leo')), 'Continue loads the saved game');
 
+// Un combate que falla a la mitad no deja el juego esperando: quien lo pidió recibe el error y la escena se cierra.
+const broken = await page.evaluate(async () => {
+  const ex = (window as any).example, scene = ex.map().scene.get('battle'), show = scene.show;
+  scene.show = async () => { throw new Error('broken on purpose'); };
+  const fight = ex.fight('slimes').then(() => 'finished', (e: Error) => e.message);
+  const keys = setInterval(() => scene.input.keyboard?.emit('keydown', { key: 'Enter', repeat: false }), 150);
+  const r = await Promise.race([fight, new Promise(res => setTimeout(() => res('still waiting'), 15000))]);
+  clearInterval(keys); scene.show = show;
+  return r;
+});
+await page.waitForTimeout(300);
+check(broken === 'broken on purpose' && await page.evaluate(() => !(window as any).example.map().scene.isActive('battle') && !(window as any).example.map().busy), `a battle that breaks reports the error and closes (${broken})`);
+
 // Otras resoluciones: el título, el mapa y un combate contra dos slimes (atacando sin parar) en cada una.
 for (const [w, h] of [[1280, 720], [640, 360], [540, 960]] as const) {
   const g = await openGame({ ...opts, port: 5302, path: `/?seed=7&size=${w}x${h}`, width: w, height: h, storage: {} });

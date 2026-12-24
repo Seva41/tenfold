@@ -4,7 +4,18 @@ Tenfold is at 0.x: minor versions may include breaking changes. Each version has
 
 ## Unreleased
 
+**New**
+
+- `scenes/battle`: `BattleSceneData` takes an optional `fail`, **called if the battle scene breaks** (an error while it is
+  built or in the middle of the battle). Without it nothing changes: the error only reaches the console and `done` is
+  never called, which left the map paused forever.
+
 **Fixed**
+
+- `desktop/main.cjs`: **closing the window asks again after a cancelled shutdown**. The permission to close without asking
+  used to last until the app quit; now it expires 20 seconds after the system announces the shutdown.
+- `desktop/main.cjs`: holding F11, Alt+Enter or Ctrl+Cmd+F toggles fullscreen once, not on every key repeat.
+- `scenes/map`: removed a line without effect from the `tint` effect.
 
 - `ui/menus/bestiary`: a row's text wider than its column now wraps. It used to drop to the next line, leaving the first
   one empty, and run past the edge of the panel.

@@ -24,11 +24,14 @@ class Fight extends TurnBattleScene {
   protected override sfx(id: BattleSound) { audio.se(id); }
 }
 
-// To fight: the scene closes itself with a fade and calls `done`.
-const result = await new Promise<'win' | 'lose' | 'escape'>(done =>
-  game.scene.run('fight', { battle, done, rewards: () => save.applyVictory(battle) } satisfies BattleSceneData));
+// To fight: the scene closes itself with a fade and calls `done`; if it breaks, it calls `fail`.
+const result = await new Promise<'win' | 'lose' | 'escape'>((done, fail) =>
+  game.scene.run('fight', { battle, done, fail, rewards: () => save.applyVictory(battle) } satisfies BattleSceneData));
 game.scene.stop('fight');
 ```
+
+`fail` is optional but recommended: without it, an error while the scene is built or in the middle of the battle only
+reaches the console, and whoever awaits the result waits forever. Stop the scene and go back to the map when it's called.
 
 Without `rewards` there is no victory screen. The scene doesn't touch the save: after the battle, your game copies
 what is left (HP, MP, items) into its state and records the bestiary.

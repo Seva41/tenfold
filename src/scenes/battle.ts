@@ -25,6 +25,11 @@ export interface BattleSceneData {
   battle: Battle;
   /** Se llama al terminar, con el fundido ya hecho. */
   done: (result: BattleResultKind) => void;
+  /**
+   * Se llama si la escena falla (un error al armarla o a mitad del combate), en vez de `done`. Sin esto, el error queda en
+   * la consola y quien espera el resultado espera para siempre, con el mapa en pausa.
+   */
+  fail?: (err: unknown) => void;
   /** Aplica las recompensas al ganar (las muestra la propia pantalla de combate). Sin esto, no hay pantalla de recompensas. */
   rewards?: () => Victory;
 }
@@ -287,6 +292,13 @@ export class TurnBattleScene extends Phaser.Scene {
   preload() { this.preloadArt(); }
 
   create() {
+    const { fail } = this.data0;
+    if (!fail) { void this.build(); return; }
+    try { this.build().catch(fail); } catch (err) { fail(err); }
+  }
+
+  /** Dibuja la escena y empieza el combate; la promesa termina con él. */
+  private build(): Promise<void> {
     const lay = this.layout;
     this.W = lay.width; this.H = lay.height;
     // Con zoom desde la esquina de arriba a la izquierda: el área de dibujo (0..W, 0..H) cubre la pantalla.
@@ -307,7 +319,7 @@ export class TurnBattleScene extends Phaser.Scene {
     if (boss) this.makeBossBar(this.views.get(boss.key)!);
     this.refreshAll(true);
     this.cameras.main.fadeIn(250);
-    void this.loop(boss ?? null);
+    return this.loop(boss ?? null);
   }
 
   private text(x: number, y: number, s: string, size = 20, color = '#eef2fa', bold = false) {
