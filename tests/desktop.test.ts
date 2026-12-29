@@ -4,11 +4,12 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Serve = (r: Request) => Promise<Response>;
-const { createServe, menuTemplate, DEFAULT_CSP } = createRequire(import.meta.url)('../desktop/main.cjs') as {
+const { createServe, createCloseRequest, menuTemplate, DEFAULT_CSP } = createRequire(import.meta.url)('../desktop/main.cjs') as {
   createServe(dist: string, opts?: { csp?: string | false }): Serve;
+  createCloseRequest(o: { send(): void; ask(signal: AbortSignal): Promise<boolean>; quit(): void; wait?: number }): { request(): void; settle(): void };
   menuTemplate(platform?: string): { role?: string; submenu?: { role?: string }[] }[] | null;
   DEFAULT_CSP: string;
 };
@@ -36,6 +37,66 @@ describe('menú de la plantilla de escritorio', () => {
     const roles = JSON.stringify(menuTemplate('darwin'));
     expect(roles).toContain('appMenu');   // Cmd+Q y Cmd+H
     expect(roles).not.toMatch(/reload|viewMenu|zoomIn|resetZoom|devTools/i);
+  });
+});
+
+describe('cerrar la ventana con la página sin responder', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  /** El aviso del sistema de mentira: se contesta con `answer` y, al abortarlo, vale como cancelado. */
+  const setup = () => {
+    const s = { sent: 0, asked: 0, quits: 0, withdrawn: 0, answer: (_leave: boolean) => {} };
+    const closing = createCloseRequest({
+      send: () => { s.sent++; }, quit: () => { s.quits++; }, wait: 2000,
+      ask: signal => new Promise(resolve => {
+        s.asked++; s.answer = resolve;
+        signal.addEventListener('abort', () => { s.withdrawn++; resolve(false); });
+      }),
+    });
+    return { s, closing };
+  };
+
+  it('si contesta a tiempo no hay aviso ni se cierra', async () => {
+    const { s, closing } = setup();
+    closing.request();
+    await vi.advanceTimersByTimeAsync(1900);
+    closing.settle();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(s).toMatchObject({ sent: 1, asked: 0, quits: 0 });
+  });
+
+  it('si no contesta pregunta en vez de cerrar, y solo sale si el jugador lo elige', async () => {
+    const { s, closing } = setup();
+    closing.request();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(s).toMatchObject({ asked: 1, quits: 0 });
+    s.answer(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(s.quits).toBe(1);
+  });
+
+  it('esperar deja el juego abierto; cerrar otra vez vuelve a preguntar sin repetir el pedido', async () => {
+    const { s, closing } = setup();
+    closing.request();
+    await vi.advanceTimersByTimeAsync(2000);
+    closing.request();   // con el aviso abierto
+    s.answer(false);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(s).toMatchObject({ sent: 1, asked: 1, quits: 0 });
+    closing.request();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(s).toMatchObject({ sent: 1, asked: 2, quits: 0 });
+  });
+
+  it('si contesta con el aviso abierto, el aviso se retira y no vale lo que se elija; el próximo cierre empieza de cero', async () => {
+    const { s, closing } = setup();
+    closing.request();
+    await vi.advanceTimersByTimeAsync(2000);
+    s.answer(true); closing.settle();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(s).toMatchObject({ asked: 1, withdrawn: 1, quits: 0 });
+    closing.request();
+    expect(s.sent).toBe(2);
   });
 });
 

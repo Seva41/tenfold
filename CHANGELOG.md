@@ -14,6 +14,10 @@ Tenfold is at 0.x: minor versions may include breaking changes. Each version has
 
 - `desktop/main.cjs`: **closing the window asks again after a cancelled shutdown**. The permission to close without asking
   used to last until the app quit; now it expires 20 seconds after the system announces the shutdown.
+- `desktop/main.cjs`: **closing the window no longer loses progress when the game is slow to answer**. If the page took more
+  than two seconds, the app closed without asking. Now a system dialog offers to wait or to quit without saving, and goes
+  away if the game answers. Its texts are `frozen`, `frozenDetail` and `wait` in `text` (English by default). If you copied
+  the template into your game, copy it again.
 - `desktop/main.cjs`: holding F11, Alt+Enter or Ctrl+Cmd+F toggles fullscreen once, not on every key repeat.
 - `scenes/map`: removed a line without effect from the `tint` effect.
 - `ui/menus/bestiary`: a row's text wider than its column now wraps. It used to drop to the next line, leaving the first

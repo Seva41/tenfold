@@ -20,8 +20,8 @@ What `createDesktopApp` does:
   fullscreen.
 - It has no Reload or page zoom: Electron's default menu isn't used (Ctrl/Cmd+R would drop unsaved progress). macOS gets
   a minimal menu; Windows and Linux, none. `menu` sets your own.
-- Closing the window asks the game first (see [Closing the window](#closing-the-window)), and if the game's page crashes
-  a dialog offers to open it again.
+- Closing the window asks the game first (see [Closing the window](#closing-the-window)). If the game doesn't answer, a
+  dialog lets the player wait or quit; if its page crashes, another offers to open it again.
 - The bridge (`preload.cjs`) gives the game the window's fullscreen (which Escape doesn't close, so Escape can still
   open your menu) and a way to quit, and answers only the main page served from `app://`.
 
@@ -47,7 +47,8 @@ Other options: `width` and `height` (1152×648, the restored size), `maximize` (
 Windows and `icon.png` elsewhere, inside `dist`), `background` (`'#000000'`, while loading), `preload` (by default
 `preload.cjs` next to the main file), `csp` (the policy sent with the HTML; `false` sends none), `menu` (an Electron menu
 template, or `null` for none) and `text` (the texts of the system dialogs: `leave`, `cancel`, `crashed`,
-`crashedDetail`, `reopen` and `quit`; in English by default).
+`crashedDetail`, `reopen`, `quit`, `frozen`, `frozenDetail` and `wait`; in English by default,
+`DEFAULT_TEXT`).
 
 **Your own messages.** `game.on` and `game.handle` work like `ipcMain.on` and `ipcMain.handle`, but only the game's
 main page (served from `app://game/`, not a frame inside it) reaches your listener: anything else gets `null` from a
@@ -79,9 +80,14 @@ onCloseRequest(async () => {
 ```
 
 `confirmQuit` is a system dialog, useful in the middle of a battle or a scene. When the player is free on the map you
-can ask with your own menus and offer to save. If nobody registered, or the page doesn't answer within two seconds, the
-window closes anyway. Shutting the system down doesn't ask either: for 20 seconds after the system announces it, the
-window closes right away. If the shutdown is cancelled, closing asks again after that.
+can ask with your own menus and offer to save. If nobody registered, the window closes.
+
+If the page doesn't answer within two seconds (it is stuck, or the computer is slow), a system dialog says the game isn't
+responding and offers to wait or to quit without saving. If the game answers while the dialog is open, the dialog goes
+away and your `onCloseRequest` runs as usual.
+
+Shutting the system down doesn't ask: for 20 seconds after the system announces it, the window closes right away. If the
+shutdown is cancelled, closing asks again after that.
 
 ## More hardening
 

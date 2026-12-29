@@ -8,8 +8,8 @@
 //   incrusta páginas;
 // - niega todo permiso salvo la pantalla completa;
 // - no lleva el menú de fábrica de Electron, que trae Recargar (Ctrl/Cmd+R: borraba el avance sin guardar) y zoom;
-// - cerrar la ventana le pregunta antes al juego (platform/desktop.ts: `onCloseRequest`) y, si la página se cae, ofrece
-//   abrirla de nuevo en vez de dejar una ventana muerta;
+// - cerrar la ventana le pregunta antes al juego (platform/desktop.ts: `onCloseRequest`); si la página no responde, un
+//   aviso del sistema deja elegir entre esperar y salir, y si se cae, ofrece abrirla de nuevo;
 // - una sola copia abierta a la vez (dos pisarían las partidas guardadas en localStorage);
 // - abre maximizada y, restaurada, guarda la proporción; F11, Alt+Enter y Ctrl+Cmd+F alternan la pantalla completa;
 // - el puente (preload.cjs) da al juego la pantalla completa de la ventana (Esc no la cierra) y salir del juego, y solo
@@ -88,12 +88,45 @@ const DEFAULT_TEXT = {
   leave: 'Quit without saving', cancel: 'Cancel',
   crashed: 'The game closed unexpectedly', crashedDetail: 'Your saved games are safe. Progress since the last save was lost.',
   reopen: 'Open again', quit: 'Quit',
+  frozen: 'The game is not responding', frozenDetail: 'If you quit now, progress since the last save will be lost.', wait: 'Wait',
 };
 
-/** Cuánto se espera a que la página responda a un pedido de cierre antes de cerrar igual. */
+/** Cuánto se espera a que la página responda a un pedido de cierre antes de preguntarle al jugador. */
 const CLOSE_WAIT_MS = 2000;
 /** Cuánto dura el permiso de cerrar sin preguntar después de que el sistema avisa que se apaga. */
 const SESSION_END_MS = 20_000;
+
+/**
+ * El pedido de cierre a la página del juego. Si no contesta a tiempo (colgada, o una máquina lenta), decide el jugador:
+ * cerrar sin preguntar perdía el avance. Si contesta con el aviso abierto, el aviso se retira y sigue el juego.
+ * @param {object} o
+ * @param {() => void} o.send Le manda el pedido a la página.
+ * @param {(signal: AbortSignal) => Promise<boolean>} o.ask El aviso: true para salir. Con `signal` abortada tiene que cerrarse.
+ * @param {() => void} o.quit
+ * @param {number} [o.wait]
+ */
+function createCloseRequest({ send, ask, quit, wait = CLOSE_WAIT_MS }) {
+  let timer = null, asking = null, sent = false;
+  const settle = () => { clearTimeout(timer); timer = null; asking?.abort(); asking = null; sent = false; };
+  const late = async () => {
+    timer = null;
+    const mine = asking = new AbortController();
+    const leave = await ask(mine.signal);
+    // Retirado mientras tanto: la respuesta ya no vale.
+    if (asking !== mine) return;
+    asking = null;
+    if (leave) quit();
+  };
+  return {
+    /** El jugador quiere cerrar. Un pedido que la página aún no leyó no se repite: le llegarían todos juntos. */
+    request() {
+      if (!sent) { sent = true; send(); }
+      if (!asking) timer ??= setTimeout(late, wait);
+    },
+    /** La página recibió el pedido, se cayó o se cargó de nuevo: no hay nada que esperar. */
+    settle,
+  };
+}
 
 /**
  * El menú de la app. En macOS, lo mínimo (sin él no hay Cmd+Q ni Cmd+H); en los demás, ninguno.
@@ -138,15 +171,25 @@ function createDesktopApp(cfg) {
   if (!primary) { app.quit(); return; }
 
   let mainWindow = null;
-  // Cerrar la ventana no la cierra de una: decide el juego. Si la página no responde (colgada o todavía cargando), se
-  // cierra igual a los CLOSE_WAIT_MS; al apagar o cerrar la sesión del sistema no se pregunta.
-  let allowClose = false, closeTimer = null;
+  // Cerrar la ventana no la cierra de una: decide el juego y, si la página no responde en CLOSE_WAIT_MS, el jugador
+  // (`createCloseRequest`). Al apagar o cerrar la sesión del sistema no se pregunta.
+  let allowClose = false;
   const forceQuit = () => { allowClose = true; app.quit(); };
   // El sistema avisó que se apaga o que se cierra la sesión: por un rato no se pregunta. Vence solo porque un apagado se
   // puede cancelar: antes quedaba para siempre y, al seguir jugando, cerrar la ventana perdía el avance sin preguntar.
   let sessionEndUntil = 0;
   const sessionEnding = () => { sessionEndUntil = Date.now() + SESSION_END_MS; };
   const mayClose = () => allowClose || Date.now() < sessionEndUntil;
+  const closing = createCloseRequest({
+    send: () => mainWindow?.webContents.send('app:close-request'),
+    quit: forceQuit,
+    ask: async signal => {
+      if (mayClose() || !mainWindow) return true;
+      const { response } = await dialog.showMessageBox(mainWindow, { type: 'warning', buttons: [text.leave, text.wait], defaultId: 1, cancelId: 1,
+        noLink: true, title: cfg.title, message: text.frozen, detail: text.frozenDetail, signal });
+      return response === 0;
+    },
+  });
   const fromGame = e => !!mainWindow && !mainWindow.isDestroyed() && e.sender === mainWindow.webContents && !!e.senderFrame
     && !e.senderFrame.parent && e.senderFrame.url.startsWith(`${ORIGIN}/`);
 
@@ -200,18 +243,17 @@ function createDesktopApp(cfg) {
     win.on('enter-full-screen', changed);
     win.on('leave-full-screen', changed);
     // El zoom de una versión con el menú de fábrica queda guardado, y sin menú no habría cómo quitarlo.
-    win.webContents.on('did-finish-load', () => win.webContents.setZoomLevel(0));
+    win.webContents.on('did-finish-load', () => { win.webContents.setZoomLevel(0); closing.settle(); });
     win.on('close', e => {
       if (mayClose() || win.webContents.isCrashed()) return;
       e.preventDefault();
-      win.webContents.send('app:close-request');
-      closeTimer ??= setTimeout(forceQuit, CLOSE_WAIT_MS);
+      closing.request();
     });
     win.on('query-session-end', sessionEnding);
     win.on('session-end', sessionEnding);
     win.webContents.on('render-process-gone', async (_e, details) => {
+      closing.settle();
       if (mayClose() || details.reason === 'clean-exit') return;
-      clearTimeout(closeTimer); closeTimer = null;
       console.error('La página del juego se cayó:', details.reason, details.exitCode);
       const { response } = await dialog.showMessageBox(win, { type: 'error', buttons: [text.reopen, text.quit], defaultId: 0, cancelId: 1,
         noLink: true, title: cfg.title, message: text.crashed, detail: text.crashedDetail });
@@ -234,7 +276,7 @@ function createDesktopApp(cfg) {
   });
   game.on('app:quit', forceQuit);
   // El juego recibió el pedido de cierre: desde ahí espera al jugador, sin plazo.
-  game.on('app:close-ack', () => { clearTimeout(closeTimer); closeTimer = null; });
+  game.on('app:close-ack', closing.settle);
   game.handle('app:confirm-quit', async (_e, message, detail) => {
     const { response } = await dialog.showMessageBox(mainWindow, { type: 'warning', buttons: [text.leave, text.cancel], defaultId: 1, cancelId: 1,
       noLink: true, title: cfg.title, message: String(message ?? ''), detail: String(detail ?? '') });
@@ -265,4 +307,4 @@ function createDesktopApp(cfg) {
   app.on('window-all-closed', () => app.quit());
 }
 
-module.exports = { createDesktopApp, createServe, menuTemplate, DEFAULT_CSP };
+module.exports = { createDesktopApp, createServe, createCloseRequest, menuTemplate, DEFAULT_CSP, DEFAULT_TEXT };
