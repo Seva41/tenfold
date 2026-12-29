@@ -1,7 +1,8 @@
 // Menú de opciones: una fila por ajuste, con su valor a la derecha (y una barra de bloques para los volúmenes) y una
 // línea de ayuda abajo. Arriba y abajo eligen; izquierda y derecha cambian; aceptar alterna o hace lo de la fila;
 // cancelar vuelve. Las filas se arman con `rangeRow`, `toggleRow`, `cycleRow` y `actionRow`, y el juego decide qué
-// guarda cada una (por lo general, con `createSettings`: platform/settings.ts).
+// guarda cada una (por lo general, con `createSettings`: platform/settings.ts). Si no caben en la pantalla, las filas se
+// juntan un poco y después se desplazan (`optionsLayout`).
 import type Phaser from 'phaser';
 import { uiText } from '../../text/locale';
 import type { UiKit } from '../kit';
@@ -24,7 +25,7 @@ export interface OptionRow {
 
 export interface OptionsMenuOptions {
   title?: string;
-  /** Ancho del cuadro, alto de cada fila y margen de arriba. */
+  /** Ancho del cuadro, alto de cada fila y margen de arriba. En una pantalla donde no caben, se achican. */
   width?: number;
   rowH?: number;
   top?: number;
@@ -70,33 +71,58 @@ export function resetRow(kit: UiKit, reset: () => void): OptionRow {
 /** «Volver»: cierra el menú. */
 export const backRow = (): OptionRow => actionRow(uiText.options.back, '', async () => true);
 
+/** Alto del cuadro sin las filas: el título arriba y la ayuda abajo. */
+const HEAD = 70, FOOT = 84;
+
+/** Medidas del menú de opciones con `n` filas en una pantalla de `W`×`H`; `show`, cuántas filas se ven a la vez. */
+export function optionsLayout(W: number, H: number, n: number, o: Pick<OptionsMenuOptions, 'width' | 'rowH' | 'top'> = {}) {
+  const wish = o.rowH ?? 38, width = Math.min(o.width ?? 760, W - 24);
+  let top = o.top ?? 24, rowH = wish;
+  if (top + HEAD + n * rowH + FOOT > H - 8) {
+    top = Math.min(top, 12);
+    rowH = Math.max(Math.min(wish, 30), Math.min(wish, Math.floor((H - top * 2 - HEAD - FOOT) / n)));
+  }
+  const show = Math.max(1, Math.min(n, Math.floor((H - 8 - top - HEAD - FOOT) / rowH)));
+  return { width, top, rowH, show, height: HEAD + show * rowH + FOOT };
+}
+
 /** Muestra el menú hasta que el jugador vuelve. */
 export async function optionsMenu(kit: UiKit, rows: OptionRow[], o: OptionsMenuOptions = {}) {
   const { theme } = kit, c = theme.colors;
-  const W = kit.width, RW = o.width ?? 760, RH = o.rowH ?? 38, top = o.top ?? 24, blocks = o.blocks ?? 10;
+  const { width: RW, rowH: RH, top, show, height } = optionsLayout(kit.width, kit.height, rows.length, o), blocks = o.blocks ?? 10;
   const valueColor = o.valueColor ?? '#bfe0ff', valueFill = Number.parseInt(valueColor.slice(1), 16);
   const shade = kit.shade();
-  const box = kit.panel((W - RW) / 2, top, RW, 90 + rows.length * RH + 64);
+  const box = kit.panel((kit.width - RW) / 2, top, RW, height);
   box.add(kit.label(o.title ?? uiText.options.title, c.accent).setPosition(28, 18));
-  const names = rows.map((r, i) => kit.label(r.name, c.text, 24).setPosition(64, 70 + i * RH));
-  const values = rows.map((_, i) => kit.label('', valueColor, 24).setPosition(RW - 40, 70 + i * RH).setOrigin(1, 0));
+  const names = rows.map(r => kit.label(r.name, c.text, 24));
+  // Un nombre largo no llega a la barra de bloques.
+  rows.forEach((r, i) => { if (r.bar) kit.fit(names[i], RW - 330 - 64 - 10, 24); });
+  const values = rows.map(() => kit.label('', valueColor, 24).setOrigin(1, 0));
+  const up = kit.label('▲', c.hint, 14).setPosition(RW - 12, HEAD + 6).setOrigin(1, 0), down = kit.label('▼', c.hint, 14).setPosition(RW - 12, HEAD + show * RH - 8).setOrigin(1, 1);
   const cursor = kit.label(theme.cursor, c.accent, 24);
   let help: Phaser.GameObjects.Container | undefined;
   const bars = kit.scene.add.graphics();
-  box.add([...names, ...values, cursor, bars]);
-  let sel = 0;
+  box.add([...names, ...values, cursor, bars, up, down]);
+  let sel = 0, first = 0;
   try {
     for (;;) {
       bars.clear();
+      first = Math.max(sel - show + 1, Math.min(sel, first));
+      up.setVisible(first > 0);
+      down.setVisible(first + show < rows.length);
       rows.forEach((r, i) => {
+        const y = HEAD + (i - first) * RH, seen = i >= first && i < first + show;
+        names[i].setY(y).setX(64).setVisible(seen);
+        values[i].setPosition(RW - 40, y).setVisible(seen);
+        if (!seen) return;
         const v = r.value?.() ?? '';
         values[i].setText(i === sel && r.step ? `◀ ${v.padStart(2, ' ')} ▶` : v);
-        if (r.bar) for (let b = 0; b < blocks; b++) bars.fillStyle(b < r.bar() ? valueFill : theme.fill.line, 1).fillRect(RW - 330 + b * 18, 70 + i * RH + 6, 14, 18);
+        if (r.bar) for (let b = 0; b < blocks; b++) bars.fillStyle(b < r.bar() ? valueFill : theme.fill.line, 1).fillRect(RW - 330 + b * 18, y + 6, 14, 18);
       });
-      cursor.setPosition(28, 70 + sel * RH);
+      cursor.setPosition(28, HEAD + (sel - first) * RH);
       // Se parte en líneas a lo ancho del cuadro (con las teclas dibujadas puede no caber en una).
       help?.destroy();
-      help = kit.rich(rows[sel].help, 28, 84 + rows.length * RH, { width: RW - 56, size: 19, lineH: 26, color: c.hint, maxH: 56 }).box;
+      help = kit.rich(rows[sel].help, 28, HEAD + show * RH + 14, { width: RW - 56, size: 19, lineH: 26, color: c.hint, maxH: 56 }).box;
       box.add(help);
       const k = await kit.key();
       const r = rows[sel];

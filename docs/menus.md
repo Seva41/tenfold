@@ -54,6 +54,10 @@ returns, the menu is rebuilt, because what you have may have changed.
 Texts, faces, icons and colors are passed separately. The third argument opens with an item already highlighted, to go
 to equipment from the inventory.
 
+The menu adapts to the screen: from 1152×648 up it shows five cards per slot, three slots or more and the stats on the right.
+On a smaller one it shows fewer and scrolls, and on a narrow portrait screen the stats go below the slots. It's meant for
+640×480 and up. `equipLayout` returns the measurements, without Phaser.
+
 `formationMenu` changes the store's `party` and `reserve` lists in place. `fixed` says who doesn't move (the hero) and
 `hidden`, who isn't listed. `formationSwap` is the swap rule without Phaser, in case you want to test it.
 
@@ -111,6 +115,9 @@ await optionsMenu(ui.kit, [
 ```
 
 `actionRow(name, help, ok, value?)` is a row that does something on accept; if `ok` returns `true`, the menu closes.
+
+If the rows don't fit the screen, they get closer together (down to 30 px) and then scroll. `width`, `rowH` and `top` are what
+you'd like; `optionsLayout` says what fits.
 
 ## Name, bestiary, travel map and credits
 

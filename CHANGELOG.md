@@ -18,6 +18,11 @@ Tenfold is at 0.x: minor versions may include breaking changes. Each version has
 - `scenes/map`: removed a line without effect from the `tint` effect.
 - `ui/menus/bestiary`: a row's text wider than its column now wraps. It used to drop to the next line, leaving the first
   one empty, and run past the edge of the panel.
+- `ui/menus/equip` and `ui/menus/options`: **they fit screens smaller than 1152×648**. At 960×540 the stats, the third slot
+  and the last options used to fall outside their panel. Equipment shows fewer cards and slots at a time and scrolls (also
+  with more than three slots on any screen, or a very large party), and on narrow portrait screens the stats go below.
+  Options bring their rows closer and then scroll. Where they already fit, they look the same. `equipLayout` and
+  `optionsLayout` give the measurements.
 
 Battles don't change: seeded ones give the same results as in 0.15.0.
 

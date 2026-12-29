@@ -1,7 +1,8 @@
 // Equipamiento. Arriba, las caras del grupo (izquierda y derecha cambian de integrante). Debajo, un carrusel por espacio
 // (arma, armadura, accesorio…) con lo que tiene para ponerse, «Nada» primero: arriba y abajo cambian de espacio,
 // izquierda y derecha pasan por las tarjetas y a la derecha se ve cómo quedarían sus estadísticas con la resaltada. La
-// que lleva puesta tiene borde verde; ▲ o ▼ en una tarjeta dice si en total es mejor o peor que lo puesto.
+// que lleva puesta tiene borde verde; ▲ o ▼ en una tarjeta dice si en total es mejor o peor que lo puesto. Se acomoda a
+// la pantalla (`equipLayout`): si no caben todas las caras, los espacios o las tarjetas, se desplazan.
 import type Phaser from 'phaser';
 import { uiText } from '../../text/locale';
 import type { UiKit } from '../kit';
@@ -45,13 +46,44 @@ export interface EquipStore {
   equip(who: string, slot: string, item: string | null): void;
 }
 
+/** Medidas de las tarjetas: margen izquierdo, ancho, alto, separación, primera fila y alto de cada fila. */
+const CX0 = 34, CW = 116, CH = 108, GAP = 10, ROW0 = 108, ROW = 142;
+
+/**
+ * Dónde va cada cosa del menú de equipo en una pantalla de `W`×`H`. Desde 1152×648 el cuadro deja 40 px a cada lado,
+ * muestra cinco tarjetas y las estadísticas van a la derecha; en una más chica se ven menos tarjetas y espacios a la vez,
+ * y en una vertical angosta las estadísticas pasan debajo de los espacios.
+ */
+export function equipLayout(W: number, H: number, count: { members: number; slots: number; stats: number }) {
+  const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+  const margin = Math.min(40, Math.floor(Math.min(W, H) / 16)), PW = W - margin * 2, PH = H - margin * 2, bottom = PH - 38;
+  const stacked = PW < 640 && PH > PW;
+  const infoX = stacked ? CX0 : Math.min(696, PW - 376);
+  const cards = clamp(Math.floor(((stacked ? PW - 20 : infoX - 42) - CX0 + GAP) / (CW + GAP)), 1, 5);
+  // Debajo de los espacios, las estadísticas necesitan su alto: nombre, filas de 22 y el detalle.
+  const below = stacked ? 166 + count.stats * 22 : 0;
+  const rows = clamp(Math.floor((stacked ? bottom - below - ROW0 : PH - 30 - ROW0) / ROW), 1, Math.max(1, count.slots));
+  const infoY = stacked ? ROW0 + rows * ROW + 10 : ROW0;
+  // Estadísticas: 30 px por fila si caben; si no, más juntas, dejando siempre lugar para el nombre y el detalle del objeto.
+  const room = bottom - 106 - infoY, n = Math.max(1, count.stats);
+  const head = (room - 82) / n >= 24 ? 82 : 62, step = clamp(Math.floor((room - head) / n), 17, 30);
+  const statsY = infoY + head, itemY = Math.max(Math.min(infoY + 304, bottom - 118), statsY + count.stats * step + 12);
+  return {
+    margin, PW, PH, stacked, infoX, infoY, cards, rows, statsY, step, statSize: step >= 24 ? 18 : step >= 20 ? 16 : 14, itemY, bottom,
+    faces: clamp(Math.floor((PW - 11) / 80), 1, Math.max(1, count.members)),
+  };
+}
+
+/** Primero que se ve de una lista de `n` con `show` a la vista, para que `at` quede adentro (y hacia el medio). */
+export const windowStart = (at: number, n: number, show: number) => Math.max(0, Math.min(at - Math.floor(show / 2), n - show));
+
 /** `want`: abre con ese objeto resaltado en el primer integrante que pueda usarlo (desde el inventario). */
 export async function equipMenu(kit: UiKit, store: EquipStore, want?: string) {
   const { theme } = kit, c = theme.colors, f = theme.fill, scene = kit.scene, t = uiText.equip;
   const accent = hex(c.accent), W = kit.width, H = kit.height;
   const SLOTS = store.slots.map(s => s.id), members = store.members;
-  const PW = W - 80, PH = H - 80, RX = 696, CX0 = 34, CW = 116, CH = 108, GAP = 10, SHOW = 5;
-  const rowY = (r: number) => 108 + r * 142;
+  const L = equipLayout(W, H, { members: members.length, slots: SLOTS.length, stats: store.stats.length });
+  const { PW, PH, infoX: RX, cards: SHOW } = L;
   const wornIndex = (who: string, r: number) => Math.max(0, store.options(who, SLOTS[r]).indexOf(store.worn(who, SLOTS[r])));
   let mi = 0, row = -1, wantSlot = -1;
   if (want) {
@@ -66,8 +98,8 @@ export async function equipMenu(kit: UiKit, store: EquipStore, want?: string) {
   });
   resetBrowse();
   const shade = kit.shade();
-  const root = kit.panel(40, 40, PW, PH);
-  const dyn = scene.add.container(40, 40);
+  const root = kit.panel(L.margin, L.margin, PW, PH);
+  const dyn = scene.add.container(L.margin, L.margin);
   const itemColor = store.color ?? c.text;
   try {
     for (;;) {
@@ -79,8 +111,9 @@ export async function equipMenu(kit: UiKit, store: EquipStore, want?: string) {
       dyn.removeAll(true);
 
       // Caras del grupo.
-      members.forEach((id, k) => {
-        const x = 24 + k * 80, on = k === mi, g = scene.add.graphics();
+      const firstFace = windowStart(mi, members.length, L.faces);
+      members.slice(firstFace, firstFace + L.faces).forEach((id, k) => {
+        const x = 24 + k * 80, on = firstFace + k === mi, g = scene.add.graphics();
         if (on) g.fillStyle(row < 0 ? f.select : f.selectIdle, 1).fillRoundedRect(x - 5, 10, 72, 86, 10)
           .lineStyle(3, row < 0 ? accent : f.edge, 1).strokeRoundedRect(x - 5, 10, 72, 86, 10);
         dyn.add(g);
@@ -89,15 +122,20 @@ export async function equipMenu(kit: UiKit, store: EquipStore, want?: string) {
         dyn.add(kit.label(uiText.level(store.level(id)), on ? c.text : c.faint, 13).setPosition(x + 31, 77).setOrigin(0.5, 0));
         if (store.inReserve?.(id)) dyn.add(kit.label(t.reserve, c.hint, 11).setPosition(x + 31, 0).setOrigin(0.5, 0));
       });
-      dyn.add(scene.add.graphics().lineStyle(1.5, f.line, 1).lineBetween(20, 102, PW - 20, 102).lineBetween(RX - 22, 112, RX - 22, PH - 44));
+      if (firstFace > 0) dyn.add(kit.label('◀', c.hint, 14).setPosition(4, 45).setOrigin(0, 0.5));
+      if (firstFace + L.faces < members.length) dyn.add(kit.label('▶', c.hint, 14).setPosition(PW - 4, 45).setOrigin(1, 0.5));
+      const lines = scene.add.graphics().lineStyle(1.5, f.line, 1).lineBetween(20, 102, PW - 20, 102);
+      if (L.stacked) lines.lineBetween(20, L.infoY - 5, PW - 20, L.infoY - 5); else lines.lineBetween(RX - 22, 112, RX - 22, PH - 44);
+      dyn.add(lines);
 
       // Un carrusel por espacio.
-      store.slots.forEach((sl, r) => {
-        const y = rowY(r), focus = r === row, o = opts[r], worn = store.worn(who, sl.id);
+      const top = windowStart(Math.max(0, row), SLOTS.length, L.rows);
+      store.slots.slice(top, top + L.rows).forEach((sl, at) => {
+        const r = top + at, y = ROW0 + at * ROW, focus = r === row, o = opts[r], worn = store.worn(who, sl.id);
         const b = focus ? browse[r] : wornIndex(who, r);
         dyn.add(kit.label(sl.name, focus ? c.accent : c.soft, 19).setPosition(CX0, y));
         if (focus) dyn.add(kit.label(theme.cursor, c.accent, 17).setPosition(CX0 - 22, y + 1));
-        const start = Math.max(0, Math.min(b - 2, o.length - SHOW));
+        const start = windowStart(b, o.length, SHOW);
         o.slice(start, start + SHOW).forEach((id, k) => {
           const i = start + k, sel = focus && i === b, isWorn = id === worn;
           const card = scene.add.container(CX0 + k * (CW + GAP), y + 28).setAlpha(focus || isWorn ? 1 : 0.45);
@@ -119,33 +157,38 @@ export async function equipMenu(kit: UiKit, store: EquipStore, want?: string) {
         const cy = y + 28 + CH / 2;
         if (start > 0) dyn.add(kit.label('◀', c.hint, 16).setPosition(CX0 - 20, cy).setOrigin(0, 0.5));
         if (start + SHOW < o.length) dyn.add(kit.label('▶', c.hint, 16).setPosition(CX0 + SHOW * (CW + GAP) - GAP + 6, cy).setOrigin(0, 0.5));
-        if (o.length === 1) dyn.add(kit.label(t.noneFor, c.dim, 16).setPosition(CX0 + CW + 20, cy).setOrigin(0, 0.5));
+        if (o.length === 1) dyn.add(kit.para(t.noneFor, CX0 + CW + 20, cy, (L.stacked ? PW - 20 : RX - 32) - CX0 - CW - 20, c.dim, 16).setOrigin(0, 0.5));
       });
+      const edge = (L.stacked ? PW : RX - 22) - 8;
+      if (top > 0) dyn.add(kit.label('▲', c.hint, 16).setPosition(edge, ROW0 + 2).setOrigin(1, 0));
+      if (top + L.rows < SLOTS.length) dyn.add(kit.label('▼', c.hint, 16).setPosition(edge, ROW0 + L.rows * ROW - 8).setOrigin(1, 1));
 
-      // A la derecha: quién es y sus estadísticas (con lo resaltado, cuánto quedaría).
-      dyn.add(kit.label(store.memberName(who), c.text, 26).setPosition(RX, 108));
-      dyn.add(kit.para(store.subtitle(who), RX, 142, PW - RX - 24, c.hint, 16));
+      // A la derecha (o abajo): quién es y sus estadísticas (con lo resaltado, cuánto quedaría).
+      dyn.add(kit.label(store.memberName(who), c.text, 26).setPosition(RX, L.infoY));
+      dyn.add(kit.para(store.subtitle(who), RX, L.infoY + 34, PW - RX - 24, c.hint, 16));
       store.stats.forEach((s, n) => {
-        const y = 190 + n * 30;
-        dyn.add(kit.label(s.label, s.color ?? c.body, 18).setPosition(RX, y));
+        const y = L.statsY + n * L.step, size = L.statSize;
+        dyn.add(kit.label(s.label, s.color ?? c.body, size).setPosition(RX, y));
         const gauge = preview ? undefined : store.gauge?.(who, s.key);
-        dyn.add(kit.label(gauge !== undefined ? `${gauge}/${cur[s.key]}` : String(cur[s.key]), c.text, 18).setPosition(RX + 204, y).setOrigin(1, 0));
+        dyn.add(kit.label(gauge !== undefined ? `${gauge}/${cur[s.key]}` : String(cur[s.key]), c.text, size).setPosition(RX + 204, y).setOrigin(1, 0));
         if (!preview) return;
         const d = preview[s.key] - cur[s.key], col = diffColor(d, c);
-        dyn.add(kit.label('→', c.dim, 18).setPosition(RX + 212, y));
-        dyn.add(kit.label(String(preview[s.key]), col, 18).setPosition(RX + 280, y).setOrigin(1, 0));
-        if (d) dyn.add(kit.label(`${d > 0 ? '▲' : '▼'}${Math.abs(d)}`, col, 14).setPosition(RX + 288, y + 3));
+        dyn.add(kit.label('→', c.dim, size).setPosition(RX + 212, y));
+        dyn.add(kit.label(String(preview[s.key]), col, size).setPosition(RX + 280, y).setOrigin(1, 0));
+        if (d) dyn.add(kit.label(`${d > 0 ? '▲' : '▼'}${Math.abs(d)}`, col, 14).setPosition(RX + 288, y + Math.round(size / 6)));
       });
       let detail: string;
       if (row < 0) detail = store.idle(who);
       else if (hi) detail = store.describe(hi);
       else if (store.worn(who, SLOTS[row])) detail = t.clear;
       else detail = t.empty(store.slots[row].name);
-      if (row >= 0) dyn.add(kit.label(hi ? store.name(hi) : uiText.nothing, hi ? itemColor : c.hint, 20).setPosition(RX, 412));
-      const dy = row >= 0 ? 440 : 412;
+      if (row >= 0) dyn.add(kit.label(hi ? store.name(hi) : uiText.nothing, hi ? itemColor : c.hint, 20).setPosition(RX, L.itemY));
+      const dy = row >= 0 ? L.itemY + 28 : L.itemY;
       // Hasta la línea de ayuda de abajo: una descripción larga achica la letra en vez de pisarla.
-      dyn.add(kit.rich(detail, RX, dy, { width: PW - RX - 24, size: 16, lineH: 22, color: c.soft, status: true, maxH: PH - 38 - dy }).box);
-      dyn.add(kit.keyLabel(row < 0 ? t.hintMembers : t.hintSlots, c.hint, 16, PW - 24, PH - 30, 'right'));
+      dyn.add(kit.rich(detail, RX, dy, { width: PW - RX - 24, size: 16, lineH: 22, color: c.soft, status: true, maxH: L.bottom - dy }).box);
+      const hint = kit.keyLabel(row < 0 ? t.hintMembers : t.hintSlots, c.hint, 16, PW - 24, PH - 30, 'right'), wide = hint.getBounds().width;
+      if (wide > PW - 40) hint.setScale((PW - 40) / wide);
+      dyn.add(hint);
 
       const key = await kit.key();
       if (key === 'cancel') {

@@ -5,6 +5,8 @@ import { setLocale, uiText } from '../src/text/locale';
 import { DEFAULT_THEME, resolveTheme } from '../src/ui/theme';
 import { css, diffColor, hex } from '../src/ui/menus/common';
 import { formationSwap, nearestCard } from '../src/ui/menus/formation';
+import { equipLayout, windowStart } from '../src/ui/menus/equip';
+import { optionsLayout } from '../src/ui/menus/options';
 import { NAME_ROWS, nameGridMove } from '../src/ui/menus/name';
 import { nearestWalkable, revealed } from '../src/ui/menus/travel';
 import { DEFAULT_STATUSES, DEFAULT_TEXT, EN_STATUSES, EN_TEXT } from '../src/battle/rules';
@@ -95,6 +97,59 @@ describe('formación', () => {
   it('elige la tarjeta más cercana', () => {
     expect(nearestCard(250, 4, i => 100 + i * 100)).toBe(1);
     expect(nearestCard(1000, 4, i => 100 + i * 100)).toBe(3);
+  });
+});
+
+describe('menú de equipo según la pantalla', () => {
+  const at = (w: number, h: number, slots = 3, members = 4, stats = 7) => equipLayout(w, h, { slots, members, stats });
+
+  it('donde ya cabía queda como siempre', () => {
+    for (const [w, h] of [[1152, 648], [1280, 720], [1920, 1080]]) {
+      expect(at(w, h)).toMatchObject({ margin: 40, infoX: 696, infoY: 108, cards: 5, rows: 3, faces: 4, statsY: 190, step: 30, statSize: 18, itemY: 412, stacked: false });
+    }
+  });
+
+  it('en una más chica nada se sale del cuadro ni se pisa', () => {
+    for (const [w, h] of [[960, 540], [1024, 576], [800, 600], [640, 480], [540, 960], [720, 1280]]) for (const slots of [1, 3, 6]) for (const members of [1, 4, 12]) {
+      const l = at(w, h, slots, members), size = `${w}x${h}, ${slots} espacios`;
+      expect(24 + l.faces * 80 - 13, size).toBeLessThanOrEqual(l.PW);
+      expect(34 + l.cards * 126 - 10, size).toBeLessThanOrEqual(l.stacked ? l.PW - 20 : l.infoX - 22);
+      expect(l.infoX + 330, size).toBeLessThanOrEqual(l.PW);
+      expect(108 + l.rows * 142, size).toBeLessThanOrEqual(l.stacked ? l.infoY : l.PH - 30);
+      expect(l.statsY + 7 * l.step, size).toBeLessThanOrEqual(l.itemY);
+      // El nombre del objeto y al menos dos líneas de lo que hace.
+      expect(l.itemY + 28 + 44, size).toBeLessThanOrEqual(l.bottom);
+    }
+    expect(at(540, 960)).toMatchObject({ stacked: true, rows: 3 });
+  });
+
+  it('más espacios de los que caben se desplazan', () => {
+    expect(at(1152, 648, 6).rows).toBe(3);
+    expect([0, 1, 2, 4, 5].map(r => windowStart(r, 6, 3))).toEqual([0, 0, 1, 3, 3]);
+    expect([0, 3, 5].map(b => windowStart(b, 7, 5))).toEqual([0, 1, 2]);
+    expect(windowStart(2, 3, 5)).toBe(0);
+  });
+});
+
+describe('menú de opciones según la pantalla', () => {
+  it('donde cabe queda como siempre', () => {
+    expect(optionsLayout(1152, 648, 12)).toEqual({ width: 760, top: 24, rowH: 38, show: 12, height: 70 + 12 * 38 + 84 });
+    expect(optionsLayout(960, 540, 6)).toMatchObject({ width: 760, top: 24, rowH: 38, show: 6 });
+  });
+
+  it('si no cabe junta las filas y después las desplaza', () => {
+    expect(optionsLayout(960, 540, 12)).toMatchObject({ top: 12, rowH: 30, show: 12 });
+    for (const [w, h] of [[960, 540], [800, 600], [640, 360], [540, 960]]) for (const n of [1, 8, 12, 30]) {
+      const l = optionsLayout(w, h, n);
+      expect(l.show).toBeGreaterThanOrEqual(1);
+      expect(l.top + l.height, `${w}x${h}, ${n} filas`).toBeLessThanOrEqual(h - 8);
+      expect(l.width).toBeLessThan(w);
+    }
+    expect(optionsLayout(640, 360, 12).show).toBeLessThan(12);
+  });
+
+  it('respeta las medidas del juego si caben', () => {
+    expect(optionsLayout(1152, 648, 5, { width: 600, rowH: 28, top: 60 })).toMatchObject({ width: 600, rowH: 28, top: 60, show: 5 });
   });
 });
 
